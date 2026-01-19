@@ -19,7 +19,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#ffffff",
+        "backgroundColor": "#F2F2F2",
         "foregroundImage": "./assets/images/android-icon-foreground.png"
       },
       "package": "com.chetan.aluminiuminvoice",

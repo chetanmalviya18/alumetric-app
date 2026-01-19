@@ -82,7 +82,7 @@ export default function HomeScreen() {
     );
   }
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-[#F2F2F2]">
       <HomeHeader />
 
       <ScrollView
