@@ -1,13 +1,16 @@
-import { ApiResponse, Client } from "@/types";
+import { ApiResponse, CreateClient, GetAllClients } from "@/types";
 import api from "../constants/api";
 
 const ClientService = {
   getAll: async () => {
-    const res = await api.get<ApiResponse<Client[]>>("clients");
+    const res = await api.get<ApiResponse<GetAllClients[]>>("clients");
     return res.data;
   },
-  create: async (data: Omit<Client, "id">) => {
-    const response = await api.post<ApiResponse<Client>>("/clients", data);
+  create: async (data: Omit<CreateClient, "id">) => {
+    const response = await api.post<ApiResponse<CreateClient>>(
+      "/clients",
+      data,
+    );
     return response.data;
   },
   delete: async (id: number) => {

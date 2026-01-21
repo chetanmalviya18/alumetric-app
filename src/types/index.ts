@@ -1,9 +1,17 @@
-export interface Client {
+export interface CreateClient {
+  id: string;
+  fullName: string;
+  phoneNo?: string;
+  address?: string;
+  // gstin?: string;
+}
+
+export interface GetAllClients {
   id: string;
   full_name: string;
-  phone_no?: string;
-  address?: string;
-  gstin: string;
+  phone_no: string;
+  address: string;
+  // gstin:string
 }
 
 export interface InvoiceItem {
@@ -22,7 +30,7 @@ export interface Invoice {
   subtotal: number;
   grandTotal: number;
   createdAt: string;
-  client?: Client;
+  client?: GetAllClients;
   items?: InvoiceItem[];
 }
 

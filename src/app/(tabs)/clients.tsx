@@ -2,7 +2,7 @@ import { ClientCard } from "@/components/clients/ClientCard";
 import ClientsHeader from "@/components/clients/ClientsHeader";
 import ClientService from "@/services/client.service";
 import { COLORS } from "@/theme/colors";
-import { Client } from "@/types";
+import { GetAllClients } from "@/types";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useState } from "react";
@@ -19,8 +19,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 export default function ClientsScreen() {
   const router = useRouter();
 
-  const [clients, setClients] = useState<Client[]>([]);
-  const [filteredClients, setFilteredClients] = useState<Client[]>([]);
+  const [clients, setClients] = useState<GetAllClients[]>([]);
+  const [filteredClients, setFilteredClients] = useState<GetAllClients[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -52,10 +52,8 @@ export default function ClientsScreen() {
       return;
     }
     const lowerText = text.toLowerCase();
-    const filtered = clients.filter(
-      (c) =>
-        c.full_name.toLowerCase().includes(lowerText) ||
-        (c.gstin && c.gstin.toLowerCase().includes(lowerText)),
+    const filtered = clients.filter((c) =>
+      c.full_name.toLowerCase().includes(lowerText),
     );
     setFilteredClients(filtered);
   };
@@ -77,7 +75,7 @@ export default function ClientsScreen() {
               id={item.id}
               name={item.full_name}
               phone={item.phone_no}
-              gstin={item.gstin}
+              // gstin={item.gstin}
             />
           )}
           contentContainerStyle={{ padding: 16, paddingBottom: 100 }}
@@ -104,7 +102,7 @@ export default function ClientsScreen() {
 
       {/* Floating Action Button (FAB) */}
       <TouchableOpacity
-        // onPress= {() => router.push("/client/create")}
+        onPress={() => router.push("/client/create")}
         activeOpacity={0.9}
         className="absolute bottom-6 right-6 flex-row items-center gap-3 bg-primary px-6 py-4 rounded-full shadow-xl shadow-primary/40"
       >
