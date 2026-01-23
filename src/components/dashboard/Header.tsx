@@ -12,11 +12,11 @@ export const HomeHeader = () => {
         </View>
 
         <View>
+          <Text className="text-primary font-extrabold text-lg leading-5 tracking-tight">
+            AluMetric
+          </Text>
           <Text className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
             Smart Billing
-          </Text>
-          <Text className="text-primary font-extrabold text-lg leading-5 tracking-tight">
-            AluMetric Pro
           </Text>
         </View>
       </View>

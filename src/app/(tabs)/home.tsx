@@ -99,7 +99,7 @@ export default function HomeScreen() {
       >
         {/* Primary Action */}
         <TouchableOpacity
-          // onPress={() => router.push("/invoice/create")}
+          onPress={() => router.push("/invoice/create")}
           activeOpacity={0.9}
           className="w-full bg-primary py-5 px-6 rounded-xl flex-row items-center justify-between shadow-lg shadow-primary/30 mb-8"
         >

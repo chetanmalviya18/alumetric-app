@@ -47,18 +47,18 @@ export default function RootLayout() {
           contentStyle: { backgroundColor: "#ffffff" }, // Default white bg
         }}
       >
-        {/* Main App Entry (Bottom Tabs) */}
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-
         {/* The Landing/Splash logic */}
         <Stack.Screen name="index" options={{ headerShown: false }} />
+
+        {/* Main App Entry (Bottom Tabs) */}
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
 
         {/* Modal: Create Invoice */}
         <Stack.Screen
           name="invoice/create"
           options={{
             title: "Create New Invoice",
-            headerShown: true,
+            headerShown: false,
             presentation: "modal",
             headerTitleStyle: { fontFamily: "Manrope_700Bold" },
           }}
@@ -69,7 +69,7 @@ export default function RootLayout() {
           name="client/[id]"
           options={{
             title: "Client Details",
-            headerShown: true,
+            headerShown: false,
             headerTitleStyle: { fontFamily: "Manrope_700Bold" },
           }}
         />

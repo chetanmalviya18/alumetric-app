@@ -120,7 +120,7 @@ const Invoices = () => {
 
       {/* Floating Action Button (FAB) - Matches Mockup */}
       <TouchableOpacity
-        // onPress={() => router.push("/client/create")}
+        onPress={() => router.push("/invoice/create")}
         activeOpacity={0.9}
         className="absolute bottom-6 right-6 flex-row items-center gap-3 bg-primary px-6 py-4 rounded-full shadow-xl shadow-primary/40"
       >

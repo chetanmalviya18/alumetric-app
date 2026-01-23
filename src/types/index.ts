@@ -15,11 +15,12 @@ export interface GetAllClients {
 }
 
 export interface InvoiceItem {
+  id: string;
   name: string;
-  length: number;
-  width: number;
-  rate: number;
-  total?: number;
+  length: string;
+  width: string;
+  rate: string;
+  total?: string;
 }
 
 export interface Invoice {
