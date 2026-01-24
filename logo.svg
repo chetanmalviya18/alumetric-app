@@ -1,0 +1,28 @@
+<svg width="200" height="220" viewBox="0 0 200 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="logoGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2B3D4F" />
+      <stop offset="100%" stop-color="#4A90E2" />
+    </linearGradient>
+
+    <filter id="heavyShadow" x="-50%" y="-50%" width="200%" height="200%" filterUnits="objectBoundingBox">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="10" result="blur"/> <feOffset in="blur" dx="0" dy="15" result="offsetBlur"/> <feFlood flood-color="#2B3D4F" flood-opacity="0.2" result="shadowColor"/> <feComposite in="shadowColor" in2="offsetBlur" operator="in" result="finalShadow"/>
+      <feMerge>
+        <feMergeNode in="finalShadow"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <g filter="url(#heavyShadow)">
+      <rect x="40" y="40" width="120" height="120" rx="20" ry="20" fill="url(#logoGradient)" />
+
+      <g transform="translate(68, 68)"> <svg width="64" height="64" viewBox="0 0 24 24">
+              <path fill="#ffffff" d="M21,3H15V9H16.41L9,16.41V21H3V15H7.59L15,7.59V3H21M19,5H17V7H19V5M7,19H5V17H7V19Z" />
+          </svg>
+      </g>
+  </g>
+
+  <circle cx="153" cy="153" r="9" fill="#2B3D4F" stroke="#ffffff" stroke-width="3" />
+
+</svg>
