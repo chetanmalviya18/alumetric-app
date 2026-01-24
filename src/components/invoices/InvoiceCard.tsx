@@ -24,7 +24,7 @@ export const InvoiceCard = ({
 
   return (
     <TouchableOpacity
-      //   onPress={() => router.push(`/invoice/${id}`)}
+      onPress={() => router.push(`/invoice/${id}`)}
       activeOpacity={0.7}
       className="bg-white p-4 rounded-xl border border-slate-100 shadow-md shadow-slate-200/60 mb-4"
     >

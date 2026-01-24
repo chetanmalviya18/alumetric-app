@@ -1,4 +1,5 @@
 import api from "@/constants/api";
+import { API_BASE_URL } from "@/constants/config";
 import { ApiResponse, Invoice } from "@/types";
 
 const InvoiceService = {
@@ -12,16 +13,21 @@ const InvoiceService = {
     return response.data;
   },
 
-  getById: async (id: number) => {
+  getById: async (id: string) => {
     const response = await api.get<ApiResponse<Invoice>>(`/invoices/${id}`);
     return response.data;
   },
-  updateStatus: async (id: number, status: "PAID" | "UNPAID") => {
-    const response = await api.put<ApiResponse<any>>(`/invoices/${id}/status`, {
-      status,
-    });
+  updateStatus: async (id: string, status: "PAID" | "UNPAID") => {
+    const response = await api.patch<ApiResponse<any>>(
+      `/invoices/${id}/status`,
+      {
+        status,
+      },
+    );
     return response.data;
   },
+
+  getPdfUrl: (id: string) => `${API_BASE_URL}/pdf/${id}`,
 };
 
 export default InvoiceService;
