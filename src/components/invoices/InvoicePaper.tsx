@@ -103,7 +103,7 @@ const InvoicePaper = ({
           <Text className="flex-1 text-[10px] uppercase tracking-widest text-slate-400 font-bold">
             Particular
           </Text>
-          <Text className="w-16 text-right text-[10px] uppercase tracking-widest text-slate-400 font-bold">
+          <Text className="w-12 text-right text-[10px] uppercase tracking-widest text-slate-400 font-bold">
             Qty
           </Text>
           <Text className="w-16 text-right text-[10px] uppercase tracking-widest text-slate-400 font-bold">
@@ -128,7 +128,9 @@ const InvoicePaper = ({
                 {item.length} x {item.width}
               </Text>
             </View>
-            <Text className="w-16 text-right text-xs text-slate-600">01</Text>
+            <Text className="w-12 text-right text-xs text-slate-600">
+              {item.quantity}
+            </Text>
             <Text className="w-16 text-right text-xs text-slate-600">
               ₹{item.rate}
             </Text>
@@ -145,14 +147,14 @@ const InvoicePaper = ({
           <View className="flex-row justify-between mb-1">
             <Text className="text-xs text-slate-500">Subtotal</Text>
             <Text className="text-xs font-medium text-slate-700">
-              ₹{subtotal.toLocaleString("en-IN")}
+              ₹{subtotal!.toLocaleString("en-IN")}
             </Text>
           </View>
           <View className="h-px bg-slate-200 my-2" />
           <View className="flex-row justify-between">
             <Text className="text-sm font-extrabold text-primary">Total</Text>
             <Text className="text-sm font-extrabold text-primary">
-              ₹{grandTotal.toLocaleString("en-IN")}
+              ₹{grandTotal!.toLocaleString("en-IN")}
             </Text>
           </View>
         </View>

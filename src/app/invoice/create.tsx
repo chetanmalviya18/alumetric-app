@@ -26,7 +26,7 @@ const Create = () => {
     null,
   );
   const [items, setItems] = useState<InvoiceItem[]>([
-    { id: "", name: "", length: "", width: "", rate: "" },
+    { id: "", name: "", length: "", width: "", quantity: "1", rate: "" },
   ]);
   const [clients, setClients] = useState<GetAllClients[]>([]);
   const [pickerVisible, setPickerVisible] = useState(false);
@@ -51,7 +51,14 @@ const Create = () => {
   const addItem = () => {
     setItems([
       ...items,
-      { id: Date.now().toString(), name: "", length: "", width: "", rate: "" },
+      {
+        id: Date.now().toString(),
+        name: "",
+        length: "",
+        width: "",
+        quantity: "1",
+        rate: "",
+      },
     ]);
   };
 
@@ -72,7 +79,8 @@ const Create = () => {
     const l = parseFloat(item.length) || 0;
     const w = parseFloat(item.width) || 0;
     const r = parseFloat(item.rate) || 0;
-    return sum + l * w * r;
+    const q = parseFloat(item.quantity) || 0;
+    return sum + l * w * r * q;
   }, 0);
 
   const handleGenerate = async () => {
@@ -92,6 +100,7 @@ const Create = () => {
         name: item.name,
         length: parseFloat(item.length),
         width: parseFloat(item.width),
+        quantity: parseFloat(item.quantity),
         rate: parseFloat(item.rate),
       }));
 

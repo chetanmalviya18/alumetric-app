@@ -18,6 +18,7 @@ export interface InvoiceItem {
   length: string;
   width: string;
   rate: string;
+  quantity: string;
   total?: string;
 }
 

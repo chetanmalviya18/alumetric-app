@@ -27,8 +27,6 @@ export default function InvoicePreviewScreen() {
     try {
       const res = await InvoiceService.getById(invoiceId);
       setInvoice(res.data);
-      console.log(res.data);
-
       setIsPaid(res.data.status === "PAID");
     } catch (e) {
       Alert.alert("Error", "Failed to load invoice.");

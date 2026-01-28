@@ -7,6 +7,7 @@ export interface InvoiceItemData {
   name: string;
   length: string;
   width: string;
+  quantity: string;
   rate: string;
 }
 
@@ -26,7 +27,8 @@ const InvoiceItemCard = ({
   const length = parseFloat(item.length) || 0;
   const width = parseFloat(item.width) || 0;
   const rate = parseFloat(item.rate) || 0;
-  const amount = length * width * rate;
+  const quantity = parseInt(item.quantity) || 0;
+  const amount = length * width * rate * quantity;
 
   return (
     <View className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm mb-4">
@@ -86,6 +88,18 @@ const InvoiceItemCard = ({
             keyboardType="numeric"
             value={item.rate}
             onChangeText={(text) => onUpdate(item.id, "rate", text)}
+          />
+        </View>
+        <View className="flex-1">
+          <Text className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">
+            Qty
+          </Text>
+          <TextInput
+            className="bg-slate-50 rounded-lg px-3 h-12 text-lg font-bold text-primary"
+            placeholder="1"
+            keyboardType="numeric"
+            value={item.quantity}
+            onChangeText={(text) => onUpdate(item.id, "quantity", text)}
           />
         </View>
       </View>
