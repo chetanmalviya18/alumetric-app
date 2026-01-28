@@ -8,7 +8,11 @@ const InvoiceService = {
     return res.data;
   },
 
-  create: async (data: { clientId: string; items: any[] }) => {
+  create: async (data: {
+    clientId: string;
+    clientAddress: string;
+    items: any[];
+  }) => {
     const response = await api.post<ApiResponse<Invoice>>("/invoices", data);
     return response.data;
   },

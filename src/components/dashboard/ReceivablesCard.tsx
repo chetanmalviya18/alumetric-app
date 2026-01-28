@@ -1,4 +1,3 @@
-import { MaterialIcons } from "@expo/vector-icons";
 import { Text, View } from "react-native";
 
 interface ReceivablesProps {
@@ -14,9 +13,6 @@ export const ReceivablesCard = ({ total, percentPaid }: ReceivablesProps) => (
           Total Receivables
         </Text>
         <Text className="text-3xl font-extrabold text-primary">{total}</Text>
-      </View>
-      <View className="bg-primary/10 p-2 rounded-lg">
-        <MaterialIcons name="attach-money" size={24} color="#2b3d4f" />
       </View>
     </View>
 

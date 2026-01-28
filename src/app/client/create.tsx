@@ -1,5 +1,4 @@
 import { FormInput } from "@/components/ui/FormInput";
-import { FormTextArea } from "@/components/ui/FormTextArea";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import ClientService from "@/services/client.service";
@@ -22,8 +21,7 @@ export default function CreateClientScreen() {
   const [form, setForm] = useState({
     name: "",
     phone: "",
-    address: "",
-    // gstin: "",
+    gstin: "",
   });
 
   // Validation Logic
@@ -52,8 +50,7 @@ export default function CreateClientScreen() {
       await ClientService.create({
         fullName: form.name,
         phoneNo: form.phone ? "+91 " + form.phone : "",
-        address: form.address,
-        // gstin: form.gstin,
+        gstin: form.gstin,
       });
 
       // Success Alert
@@ -108,19 +105,19 @@ export default function CreateClientScreen() {
 
           <View className="h-px bg-slate-100 my-6" />
 
-          {/* Legal Section */}
+          {/* Legal Section
           <Text className="text-xs font-bold uppercase tracking-widest text-slate-400 mb-4">
             Location & Legal
-          </Text>
+          </Text> */}
 
-          <FormTextArea
+          {/* <FormTextArea
             label="Site or Billing Address"
             placeholder="Enter full address details..."
             value={form.address}
             onChangeText={(t) => setForm({ ...form, address: t })}
-          />
+          /> */}
 
-          {/* <FormInput
+          <FormInput
             label="GSTIN"
             placeholder="22AAAAA0000A1Z5"
             isOptional
@@ -128,7 +125,7 @@ export default function CreateClientScreen() {
             maxLength={15}
             value={form.gstin}
             onChangeText={(t) => setForm({ ...form, gstin: t.toUpperCase() })}
-          /> */}
+          />
         </ScrollView>
       </KeyboardAvoidingView>
 

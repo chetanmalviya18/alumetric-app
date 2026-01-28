@@ -1,5 +1,6 @@
 import ClientPicker from "@/components/invoices/ClientPicker";
 import InvoiceItemCard from "@/components/invoices/InvoiceItemCard";
+import { FormTextArea } from "@/components/ui/FormTextArea";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import ClientService from "@/services/client.service";
 import InvoiceService from "@/services/invoice.service";
@@ -25,12 +26,13 @@ const Create = () => {
     null,
   );
   const [items, setItems] = useState<InvoiceItem[]>([
-    { id: "", name: "", length: "", width: "", rate: "" }, // Start with 1 empty row
+    { id: "", name: "", length: "", width: "", rate: "" },
   ]);
   const [clients, setClients] = useState<GetAllClients[]>([]);
   const [pickerVisible, setPickerVisible] = useState(false);
   const [loadingClients, setLoadingClients] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [clientAddress, setClientAddress] = useState("");
 
   const loadClients = async () => {
     setLoadingClients(true);
@@ -81,9 +83,13 @@ const Create = () => {
 
     setSaving(true);
 
+    if (items.map((i) => i.name).includes("")) {
+      Alert.alert("Error", "Enter Particular");
+    }
+
     try {
       const apiItems = items.map((item) => ({
-        name: item.name || "Item",
+        name: item.name,
         length: parseFloat(item.length),
         width: parseFloat(item.width),
         rate: parseFloat(item.rate),
@@ -91,8 +97,11 @@ const Create = () => {
 
       await InvoiceService.create({
         clientId: selectedClient.id,
+        clientAddress: clientAddress,
         items: apiItems,
       });
+
+      // router.push(`/invoice/${id}`);
 
       Alert.alert("Success", "Invoice generated successfully!", [
         {
@@ -138,6 +147,13 @@ const Create = () => {
               </Text>
               <MaterialIcons name="expand-more" size={24} color="#94a3b8" />
             </TouchableOpacity>
+
+            <FormTextArea
+              label="Site or Billing Address"
+              placeholder="Enter full address details..."
+              value={clientAddress}
+              onChangeText={(t) => setClientAddress(t)}
+            />
           </View>
 
           {/* --- Item List --- */}

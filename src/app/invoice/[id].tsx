@@ -27,6 +27,8 @@ export default function InvoicePreviewScreen() {
     try {
       const res = await InvoiceService.getById(invoiceId);
       setInvoice(res.data);
+      console.log(res.data);
+
       setIsPaid(res.data.status === "PAID");
     } catch (e) {
       Alert.alert("Error", "Failed to load invoice.");
@@ -128,7 +130,7 @@ export default function InvoicePreviewScreen() {
           invoiceNo={invoice.invoiceNo}
           date={invoice.createdAt}
           clientName={invoice.client?.full_name || "Unknown"}
-          clientAddress={invoice.client?.address}
+          clientAddress={invoice?.clientAddress}
           // clientGstin={invoice.client?.gstin}
           items={invoice.items || []}
           subtotal={Number(invoice.subtotal)}

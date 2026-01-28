@@ -94,12 +94,6 @@ const InvoicePaper = ({
             {dayjs(date).format("DD MMM YYYY")}
           </Text>
         </View>
-        <View className="items-end">
-          <Text className="text-[10px] uppercase text-slate-400 font-bold">
-            Status
-          </Text>
-          <Text className="text-xs font-semibold text-slate-700">Unpaid</Text>
-        </View>
       </View>
 
       {/* 3. Items Table */}
@@ -108,6 +102,9 @@ const InvoicePaper = ({
         <View className="flex-row bg-slate-50 border-b border-slate-100 py-2 px-5">
           <Text className="flex-1 text-[10px] uppercase tracking-widest text-slate-400 font-bold">
             Particular
+          </Text>
+          <Text className="w-16 text-right text-[10px] uppercase tracking-widest text-slate-400 font-bold">
+            Qty
           </Text>
           <Text className="w-16 text-right text-[10px] uppercase tracking-widest text-slate-400 font-bold">
             Rate
@@ -131,12 +128,12 @@ const InvoicePaper = ({
                 {item.length} x {item.width}
               </Text>
             </View>
+            <Text className="w-16 text-right text-xs text-slate-600">01</Text>
             <Text className="w-16 text-right text-xs text-slate-600">
               ₹{item.rate}
             </Text>
             <Text className="w-20 text-right text-xs font-bold text-slate-900">
-              ₹
-              {((item.length + item.width) * item.rate).toLocaleString("en-IN")}
+              ₹{item.total.toLocaleString("en-IN")}
             </Text>
           </View>
         ))}
