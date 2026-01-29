@@ -29,6 +29,7 @@ const InvoiceItemCard = ({
   const rate = parseFloat(item.rate) || 0;
   const quantity = parseInt(item.quantity) || 0;
   const amount = length * width * rate * quantity;
+  const totalSqft = length * width;
 
   return (
     <View className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm mb-4">
@@ -55,8 +56,11 @@ const InvoiceItemCard = ({
       {/* Inputs Grid */}
       <View className="flex-row gap-3 mb-4">
         <View className="flex-1">
-          <Text className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">
+          <Text className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ">
             Length
+          </Text>
+          <Text className="text-[10px] lowercase tracking-widest text-slate-400 mb-1.5">
+            (in sqft)
           </Text>
           <TextInput
             className="bg-slate-50 rounded-lg px-3 h-12 text-lg font-bold text-primary"
@@ -67,8 +71,11 @@ const InvoiceItemCard = ({
           />
         </View>
         <View className="flex-1">
-          <Text className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">
+          <Text className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ">
             Width
+          </Text>
+          <Text className="text-[10px] lowercase tracking-widest text-slate-400 mb-1.5">
+            (in sqft)
           </Text>
           <TextInput
             className="bg-slate-50 rounded-lg px-3 h-12 text-lg font-bold text-primary"
@@ -79,9 +86,10 @@ const InvoiceItemCard = ({
           />
         </View>
         <View className="flex-1">
-          <Text className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">
+          <Text className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ">
             Rate
           </Text>
+          <Text className="text-[10px] lowercase tracking-widest text-slate-400 mb-0.5"></Text>
           <TextInput
             className="bg-slate-50 rounded-lg px-3 h-12 text-lg font-bold text-primary"
             placeholder="0"
@@ -91,9 +99,10 @@ const InvoiceItemCard = ({
           />
         </View>
         <View className="flex-1">
-          <Text className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">
+          <Text className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ">
             Qty
           </Text>
+          <Text className="text-[10px] lowercase tracking-widest text-slate-400 mb-0.5"></Text>
           <TextInput
             className="bg-slate-50 rounded-lg px-3 h-12 text-lg font-bold text-primary"
             placeholder="1"
@@ -121,13 +130,24 @@ const InvoiceItemCard = ({
           )}
         </View>
 
-        <View className="items-end">
-          <Text className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
-            Amount
-          </Text>
-          <Text className="text-xl font-black text-slate-900">
-            ₹ {amount.toFixed(2)}
-          </Text>
+        <View className="items-end flex-row gap-5">
+          <View className="flex justify-center items-center">
+            <Text className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+              Total SQFT
+            </Text>
+            <Text className="text-xl font-black text-slate-900">
+              {totalSqft.toFixed(2)}
+            </Text>
+          </View>
+
+          <View className="flex justify-center items-center">
+            <Text className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+              Amount
+            </Text>
+            <Text className="text-xl font-black text-slate-900">
+              ₹ {amount.toFixed(2)}
+            </Text>
+          </View>
         </View>
       </View>
     </View>

@@ -83,6 +83,12 @@ const Create = () => {
     return sum + l * w * r * q;
   }, 0);
 
+  const totalSqft = items.reduce((sum, item) => {
+    const l = parseFloat(item.length) || 0;
+    const w = parseFloat(item.width) || 0;
+    return sum + l * w;
+  }, 0);
+
   const handleGenerate = async () => {
     if (!selectedClient)
       return Alert.alert("Missing Info", "Please select a client.");
@@ -205,7 +211,16 @@ const Create = () => {
       {/* --- Footer Summary --- */}
       <View className="absolute bottom-0 left-0 right-0 bg-white border-t border-slate-200 p-6 pb-8 shadow-2xl">
         <View className="flex-row justify-between items-center mb-4">
-          <View>
+          <View className="flex justify-center items-center">
+            <Text className="text-xs font-bold uppercase tracking-widest text-slate-500">
+              Total Sqft
+            </Text>
+            <Text className="text-3xl font-black text-slate-900">
+              {totalSqft.toFixed(2)}
+            </Text>
+          </View>
+
+          <View className="flex justify-center items-center">
             <Text className="text-xs font-bold uppercase tracking-widest text-slate-500">
               Total Amount
             </Text>
@@ -214,11 +229,11 @@ const Create = () => {
             </Text>
           </View>
 
-          <View className="bg-green-50 px-2 py-1 rounded">
+          {/* <View className="bg-green-50 px-2 py-1 rounded">
             <Text className="text-[10px] font-bold text-green-700 uppercase">
               Incl. Taxes
             </Text>
-          </View>
+          </View> */}
         </View>
 
         <TouchableOpacity
