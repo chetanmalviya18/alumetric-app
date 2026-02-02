@@ -9,11 +9,14 @@ import { MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
+  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   ScrollView,
-  Text,
+  Text, // Added Modal import
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -33,6 +36,11 @@ const Create = () => {
   const [loadingClients, setLoadingClients] = useState(false);
   const [saving, setSaving] = useState(false);
   const [clientAddress, setClientAddress] = useState("");
+
+  // New state for discount and advance payment modal
+  const [showGenerateModal, setShowGenerateModal] = useState(false);
+  const [discount, setDiscount] = useState("0");
+  const [advancePayment, setAdvancePayment] = useState("0");
 
   const loadClients = async () => {
     setLoadingClients(true);
@@ -75,7 +83,7 @@ const Create = () => {
     setItems(items.filter((item) => item.id !== id));
   };
 
-  const grandTotal = items.reduce((sum, item) => {
+  const subtotalAmount = items.reduce((sum, item) => {
     const l = parseFloat(item.length) || 0;
     const w = parseFloat(item.width) || 0;
     const r = parseFloat(item.rate) || 0;
@@ -89,31 +97,43 @@ const Create = () => {
     return sum + l * w;
   }, 0);
 
-  const handleGenerate = async () => {
-    if (!selectedClient)
+  const handleGenerate = () => {
+    if (!selectedClient) {
       return Alert.alert("Missing Info", "Please select a client.");
-    if (grandTotal === 0)
-      return Alert.alert("Missing Info", "Invoice amount cannot be zero.");
-
-    setSaving(true);
-
-    if (items.map((i) => i.name).includes("")) {
-      Alert.alert("Error", "Enter Particular");
     }
+    if (subtotalAmount === 0) {
+      return Alert.alert("Missing Info", "Invoice amount cannot be zero.");
+    }
+    if (items.some((i) => i.name.trim() === "")) {
+      return Alert.alert("Error", "Please enter a particular for all items.");
+    }
+    // Open the modal for discount and advance payment
+    setShowGenerateModal(true);
+  };
 
+  const handleConfirmGenerate = async () => {
+    setSaving(true);
     try {
       const apiItems = items.map((item) => ({
         name: item.name,
-        length: parseFloat(item.length),
-        width: parseFloat(item.width),
-        quantity: parseFloat(item.quantity),
-        rate: parseFloat(item.rate),
+        length: parseFloat(item.length) || 0,
+        width: parseFloat(item.width) || 0,
+        quantity: parseFloat(item.quantity) || 0,
+        rate: parseFloat(item.rate) || 0,
       }));
 
+      const parsedDiscount = parseFloat(discount) || 0;
+      const parsedAdvancePayment = parseFloat(advancePayment) || 0;
+
+      // grandTotal is no longer sent from the frontend, as the server will calculate it.
+      // The discount and advancePayment are still sent for server-side calculation.
       await InvoiceService.create({
-        clientId: selectedClient.id,
+        // Assuming InvoiceService.create can take these new fields
+        clientId: selectedClient!.id,
         clientAddress: clientAddress,
         items: apiItems,
+        discount: parsedDiscount, // Pass discount
+        advance_payment: parsedAdvancePayment, // Pass advance payment
       });
 
       // router.push(`/invoice/${id}`);
@@ -124,7 +144,17 @@ const Create = () => {
           onPress: () => router.push("/(tabs)/invoices"),
         },
       ]);
+      // Reset fields after successful generation
+      setSelectedClient(null);
+      setClientAddress("");
+      setItems([
+        { id: "", name: "", length: "", width: "", quantity: "1", rate: "" },
+      ]);
+      setDiscount("0");
+      setAdvancePayment("0");
+      setShowGenerateModal(false);
     } catch (e) {
+      console.error("Error generating invoice:", e);
       Alert.alert("Error", "Failed to save invoice.");
     } finally {
       setSaving(false);
@@ -225,7 +255,7 @@ const Create = () => {
               Total Amount
             </Text>
             <Text className="text-3xl font-black text-slate-900">
-              ₹ {grandTotal.toFixed(2)}
+              ₹ {subtotalAmount.toFixed(2)}
             </Text>
           </View>
 
@@ -254,6 +284,80 @@ const Create = () => {
         clients={clients}
         loading={loadingClients}
       />
+
+      {/* --- Discount/Advance Payment Modal --- */}
+      <Modal
+        animationType="fade"
+        transparent={true}
+        visible={showGenerateModal}
+        onRequestClose={() => setShowGenerateModal(false)}
+      >
+        <View className="flex-1 justify-center items-center bg-black/50 p-4">
+          <View className="bg-white rounded-xl p-6 w-full max-w-md">
+            <Text className="text-xl font-bold text-primary mb-6 text-center">
+              Finalize Invoice
+            </Text>
+
+            <View className="mb-4">
+              <Text className="text-sm font-bold text-slate-700 mb-2">
+                Discount (₹)
+              </Text>
+              <TextInput
+                className="bg-slate-50 rounded-lg px-3 h-12 text-lg font-bold text-primary border border-slate-200"
+                placeholder="0.00"
+                keyboardType="numeric"
+                value={discount}
+                onChangeText={(text) => setDiscount(text)}
+              />
+            </View>
+
+            <View className="mb-6">
+              <Text className="text-sm font-bold text-slate-700 mb-2">
+                Advance Payment (₹)
+              </Text>
+              <TextInput
+                className="bg-slate-50 rounded-lg px-3 h-12 text-lg font-bold text-primary border border-slate-200"
+                placeholder="0.00"
+                keyboardType="numeric"
+                value={advancePayment}
+                onChangeText={(text) => setAdvancePayment(text)}
+              />
+            </View>
+
+            <View className="flex-row justify-between gap-3">
+              <TouchableOpacity
+                onPress={() => setShowGenerateModal(false)}
+                className="flex-1 h-12 rounded-xl border border-slate-300 items-center justify-center"
+                disabled={saving}
+              >
+                <Text className="text-slate-700 font-bold text-base">
+                  Cancel
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={handleConfirmGenerate}
+                className="flex-1 bg-primary h-12 rounded-xl flex-row items-center justify-center gap-2 shadow-lg shadow-primary/30"
+                disabled={saving}
+              >
+                {saving ? (
+                  <ActivityIndicator color="white" />
+                ) : (
+                  <>
+                    <Text className="text-white font-bold text-base">
+                      Generate
+                    </Text>
+                    <MaterialIcons
+                      name="receipt-long"
+                      size={20}
+                      color="white"
+                    />
+                  </>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 };

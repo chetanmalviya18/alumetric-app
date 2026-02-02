@@ -11,6 +11,8 @@ interface InvoicePaperProps {
   //   clientGstin?: string | undefined;
   items: any[];
   subtotal: number | undefined;
+  discount?: number; // New prop
+  advancePayment?: number; // New prop
   grandTotal: number | undefined;
 }
 
@@ -21,14 +23,22 @@ const InvoicePaper = ({
   clientAddress,
   //   clientGstin,
   items,
-  subtotal,
-  grandTotal,
+  subtotal, // This is the sum of item amounts
+  discount = 0, // Default to 0 if not provided
+  advancePayment = 0, // Default to 0 if not provided
+  grandTotal, // This grandTotal should be the final calculated one
 }: InvoicePaperProps) => {
   const SELLER = {
     name: "Jai Ambaji Aluminium & Furniture",
     address: "Plot 42, Industrial Area, Rani, Rajasthan",
     //   gstin: "08AAAAA0000A1Z5",
   };
+  // Calculate final grand total based on subtotal, discount, and advance payment
+  const finalGrandTotal =
+    grandTotal !== undefined
+      ? grandTotal
+      : (subtotal || 0) - discount - advancePayment;
+
   return (
     <View className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-sm mb-6">
       {/* 1. Header Section */}
@@ -104,6 +114,9 @@ const InvoicePaper = ({
             Particular
           </Text>
           <Text className="w-12 text-right text-[10px] uppercase tracking-widest text-slate-400 font-bold">
+            SQFT
+          </Text>
+          <Text className="w-12 text-right text-[10px] uppercase tracking-widest text-slate-400 font-bold">
             Qty
           </Text>
           <Text className="w-16 text-right text-[10px] uppercase tracking-widest text-slate-400 font-bold">
@@ -128,6 +141,10 @@ const InvoicePaper = ({
                 {item.length} x {item.width}
               </Text>
             </View>
+
+            <Text className="w-12 text-right text-xs text-slate-600">
+              {item.total_sqft}
+            </Text>
             <Text className="w-12 text-right text-xs text-slate-600">
               {item.quantity}
             </Text>
@@ -150,11 +167,29 @@ const InvoicePaper = ({
               ₹{subtotal!.toLocaleString("en-IN")}
             </Text>
           </View>
+
+          {discount > 0 && (
+            <View className="flex-row justify-between mb-1">
+              <Text className="text-xs text-slate-500">Discount</Text>
+              <Text className="text-xs font-medium text-red-500">
+                - ₹{discount.toLocaleString("en-IN")}
+              </Text>
+            </View>
+          )}
+
+          {advancePayment > 0 && (
+            <View className="flex-row justify-between mb-1">
+              <Text className="text-xs text-slate-500">Advance</Text>
+              <Text className="text-xs font-medium text-green-600">
+                - ₹{advancePayment.toLocaleString("en-IN")}
+              </Text>
+            </View>
+          )}
           <View className="h-px bg-slate-200 my-2" />
           <View className="flex-row justify-between">
             <Text className="text-sm font-extrabold text-primary">Total</Text>
             <Text className="text-sm font-extrabold text-primary">
-              ₹{grandTotal!.toLocaleString("en-IN")}
+              ₹{finalGrandTotal.toLocaleString("en-IN")}
             </Text>
           </View>
         </View>

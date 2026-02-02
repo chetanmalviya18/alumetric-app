@@ -59,8 +59,8 @@ const InvoiceActionFooter = ({
             <ActivityIndicator color="white" size="small" />
           ) : (
             <>
-              <MaterialIcons name="download" size={20} color="white" />
-              <Text className="text-white font-bold text-sm">Download PDF</Text>
+              <MaterialIcons name="share" size={20} color="white" />
+              <Text className="text-white font-bold text-sm">Share PDF</Text>
             </>
           )}
         </TouchableOpacity>

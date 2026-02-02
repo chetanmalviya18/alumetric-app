@@ -22,11 +22,27 @@ export interface InvoiceItem {
   total?: string;
 }
 
+export interface CreateInvoicePayload {
+  clientId: string;
+  clientAddress: string;
+  items: {
+    name: string;
+    length: number;
+    width: number;
+    quantity: number;
+    rate: number;
+  }[];
+  discount?: number;
+  advance_payment?: number;
+}
+
 export interface Invoice {
   id: string;
   invoiceNo: string;
   clientAddress: string;
   clientId: string;
+  discount?: number; // New optional field
+  advance_payment?: number;
   status: "PAID" | "UNPAID";
   subtotal: number;
   grandTotal: number;

@@ -132,6 +132,8 @@ export default function InvoicePreviewScreen() {
           // clientGstin={invoice.client?.gstin}
           items={invoice.items || []}
           subtotal={Number(invoice.subtotal)}
+          discount={Number(invoice.discount || 0)} // Pass discount
+          advancePayment={Number(invoice.advance_payment || 0)} // Pass advance payment
           grandTotal={Number(invoice.grandTotal)}
         />
         <View className="p-4 rounded-xl bg-blue-50 border border-blue-100 flex-row gap-3 items-center">

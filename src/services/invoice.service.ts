@@ -1,6 +1,6 @@
 import api from "@/constants/api";
 import { API_BASE_URL } from "@/constants/config";
-import { ApiResponse, Invoice } from "@/types";
+import { ApiResponse, CreateInvoicePayload, Invoice } from "@/types";
 
 const InvoiceService = {
   getAll: async () => {
@@ -8,11 +8,7 @@ const InvoiceService = {
     return res.data;
   },
 
-  create: async (data: {
-    clientId: string;
-    clientAddress: string;
-    items: any[];
-  }) => {
+  create: async (data: CreateInvoicePayload) => {
     const response = await api.post<ApiResponse<Invoice>>("/invoices", data);
     return response.data;
   },
