@@ -4,6 +4,7 @@ import {
   SqliteInvoiceRepository,
   SqliteSettingsRepository,
 } from "@/core/database";
+import { ExpoPdfAdapter, PdfService } from "@/core/pdf";
 import { ClientService } from "@/features/clients/services/ClientService";
 import { DashBoardService } from "@/features/dashboard/services/DashBoardService";
 import { InvoiceService } from "@/features/invoices/services/InvoiceService";
@@ -14,6 +15,7 @@ export interface AppContainer {
   invoiceService: InvoiceService;
   dashboardService: DashBoardService;
   settingsService: SettingsService;
+  pdfService: PdfService;
 }
 
 let containerInstance: AppContainer | null = null;
@@ -26,6 +28,7 @@ export const getContainer = (): AppContainer => {
     const clientRepository = new SqliteClientRepository();
     const invoiceRepository = new SqliteInvoiceRepository();
     const settingsRepository = new SqliteSettingsRepository();
+    const pdfAdapter = new ExpoPdfAdapter();
 
     containerInstance = {
       clientService: new ClientService(clientRepository, { generateId }),
@@ -37,6 +40,7 @@ export const getContainer = (): AppContainer => {
       ),
       dashboardService: new DashBoardService(invoiceRepository),
       settingsService: new SettingsService(settingsRepository),
+      pdfService: new PdfService(pdfAdapter, settingsRepository),
     };
   }
 
