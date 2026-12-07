@@ -1,4 +1,8 @@
-import { BusinessSettings, InvoiceItem } from "@/core/domain";
+import {
+  BusinessSettings,
+  formatItemSpecLines,
+  InvoiceItem,
+} from "@/core/domain";
 import { MaterialIcons } from "@expo/vector-icons";
 import dayjs from "dayjs";
 import React from "react";
@@ -129,34 +133,46 @@ const InvoicePaper = ({
         </View>
 
         {/* Table Rows */}
-        {items.map((item) => (
-          <View
-            key={item.id}
-            className="flex-row py-3 px-5 border-b border-slate-50"
-          >
-            <View className="flex-1 pr-2">
-              <Text className="text-xs font-bold text-slate-900">
-                {item.name}
+        {items.map((item) => {
+          const specLines = formatItemSpecLines(item.spec);
+
+          return (
+            <View
+              key={item.id}
+              className="flex-row py-3 px-5 border-b border-slate-50"
+            >
+              <View className="flex-1 pr-2">
+                <Text className="text-xs font-bold text-slate-900">
+                  {item.name}
+                </Text>
+                {specLines.map((line, idx) => (
+                  <Text
+                    key={idx}
+                    className="text-[10px] text-slate-500 mt-0.5 leading-3.5"
+                  >
+                    {line}
+                  </Text>
+                ))}
+                <Text className="text-[10px] text-slate-400 mt-0.5">
+                  {item.length}&quot; × {item.width}&quot;
+                </Text>
+              </View>
+
+              <Text className="w-12 text-right text-xs text-slate-600">
+                {Number(item.totalSqft).toFixed(2)}
               </Text>
-              <Text className="text-[10px] text-slate-400 mt-0.5">
-                {item.length} x {item.width}
+              <Text className="w-12 text-right text-xs text-slate-600">
+                {item.quantity}
+              </Text>
+              <Text className="w-16 text-right text-xs text-slate-600">
+                ₹{item.rate}
+              </Text>
+              <Text className="w-20 text-right text-xs font-bold text-slate-900">
+                ₹{Number(item.total).toLocaleString("en-IN")}
               </Text>
             </View>
-
-            <Text className="w-12 text-right text-xs text-slate-600">
-              {Number(item.totalSqft).toFixed(2)}
-            </Text>
-            <Text className="w-12 text-right text-xs text-slate-600">
-              {item.quantity}
-            </Text>
-            <Text className="w-16 text-right text-xs text-slate-600">
-              ₹{item.rate}
-            </Text>
-            <Text className="w-20 text-right text-xs font-bold text-slate-900">
-              ₹{Number(item.total).toLocaleString("en-IN")}
-            </Text>
-          </View>
-        ))}
+          );
+        })}
       </View>
 
       {/* 4. Totals Section */}
