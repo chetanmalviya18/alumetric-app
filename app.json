@@ -1,12 +1,13 @@
 {
   "expo": {
-    "name": "Aluminium Invoice Pro",
+    "name": "AluMetric",
     "slug": "aluminium-invoice-pro",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./src/assets/icon.png",
     "scheme": "aluminium-invoice",
     "userInterfaceStyle": "light",
+    "jsEngine": "hermes",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
@@ -28,7 +29,8 @@
     },
     "plugins": [
       "expo-router",
-      "expo-font"
+      "expo-font",
+      "expo-sqlite"
     ],
     "experiments": {
       "typedRoutes": true,
