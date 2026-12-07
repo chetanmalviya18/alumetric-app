@@ -1,13 +1,14 @@
-import { InvoiceCard } from "@/components/invoices/InvoiceCard";
-import { InvoiceHistoryHeader } from "@/components/invoices/InvoiceHistoryHeader";
-import InvoiceService from "@/services/invoice.service";
-import { Invoice } from "@/types";
+import { getContainer } from "@/core/container";
+import { Invoice } from "@/core/domain";
+import { InvoiceCard } from "@/features/invoices/components/InvoiceCard";
+import { InvoiceHistoryHeader } from "@/features/invoices/components/InvoiceHistoryHeader";
 import { MaterialIcons } from "@expo/vector-icons";
 import dayjs from "dayjs";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useMemo, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   RefreshControl,
   Text,
@@ -17,52 +18,52 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 type FilterType = "All" | "Paid" | "Unpaid";
+
 const Invoices = () => {
   const router = useRouter();
 
-  // Data State
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState<FilterType>("All");
 
-  const fetchInvoices = async () => {
+  const fetchInvoices = useCallback(async () => {
     try {
-      const response = await InvoiceService.getAll();
-      const list = Array.isArray(response) ? response : response.data || [];
-      // Sort by newest first
-      setInvoices(list.reverse());
+      const list = await getContainer().invoiceService.getAll();
+      setInvoices(list);
     } catch (error) {
       console.error("Fetch invoices error:", error);
+      Alert.alert(
+        "Error",
+        error instanceof Error ? error.message : "Failed to load invoices.",
+      );
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  };
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
       fetchInvoices();
-    }, []),
+    }, [fetchInvoices]),
   );
 
   const filteredInvoices = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+
     return invoices.filter((inv) => {
-      // Step A: Filter by Status tab
       const matchesStatus =
         activeFilter === "All" ||
         (activeFilter === "Paid" && inv.status === "PAID") ||
         (activeFilter === "Unpaid" && inv.status === "UNPAID");
 
       if (!matchesStatus) return false;
+      if (!query) return true;
 
-      // Step B: Filter by Search Text
-      if (!searchQuery) return true;
-
-      const query = searchQuery.toLowerCase();
-      const clientName = inv.client?.full_name?.toLowerCase() || "";
-      const invoiceNo = inv.invoiceNo?.toLowerCase() || "";
+      const clientName = inv.client?.fullName?.toLowerCase() || "";
+      const invoiceNo = inv.invoiceNo.toLowerCase();
 
       return clientName.includes(query) || invoiceNo.includes(query);
     });
@@ -85,14 +86,14 @@ const Invoices = () => {
       ) : (
         <FlatList
           data={filteredInvoices}
-          keyExtractor={(item) => item.id.toString()}
+          keyExtractor={(item) => item.id}
           renderItem={({ item }) => (
             <InvoiceCard
               id={item.id}
               invoiceNo={item.invoiceNo}
-              clientName={item.client?.full_name || "Unknown Client"}
+              clientName={item.client?.fullName || "Unknown Client"}
               date={dayjs(item.createdAt).format("DD MMM YYYY")}
-              amount={Number(item.grandTotal)}
+              amount={item.grandTotal}
               status={item.status}
             />
           )}
@@ -118,7 +119,7 @@ const Invoices = () => {
         />
       )}
 
-      {/* Floating Action Button (FAB) - Matches Mockup */}
+      {/* Floating Action Button (FAB) */}
       <TouchableOpacity
         onPress={() => router.push("/invoice/create")}
         activeOpacity={0.9}

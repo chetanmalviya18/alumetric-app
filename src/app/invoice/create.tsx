@@ -1,13 +1,18 @@
-import ClientPicker from "@/components/invoices/ClientPicker";
-import InvoiceItemCard from "@/components/invoices/InvoiceItemCard";
-import { FormTextArea } from "@/components/ui/FormTextArea";
-import ScreenHeader from "@/components/ui/ScreenHeader";
-import ClientService from "@/services/client.service";
-import InvoiceService from "@/services/invoice.service";
-import { GetAllClients, InvoiceItem } from "@/types";
+import { FormTextArea } from "@/core/components/FormTextArea";
+import ScreenHeader from "@/core/components/ScreenHeader";
+import { getContainer } from "@/core/container";
+import {
+  AppError,
+  calculateInvoiceTotals,
+  Client,
+} from "@/core/domain";
+import ClientPicker from "@/features/invoices/components/ClientPicker";
+import InvoiceItemCard, {
+  InvoiceItemData,
+} from "@/features/invoices/components/InvoiceItemCard";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -15,29 +20,36 @@ import {
   Modal,
   Platform,
   ScrollView,
-  Text, // Added Modal import
+  Text,
   TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-const Create = () => {
+let itemRowCounter = 1;
+const createEmptyItem = (): InvoiceItemData => ({
+  id: `item-${Date.now()}-${itemRowCounter++}`,
+  name: "",
+  length: "",
+  width: "",
+  quantity: "1",
+  rate: "",
+});
+
+const CreateInvoiceScreen = () => {
   const router = useRouter();
 
-  const [selectedClient, setSelectedClient] = useState<GetAllClients | null>(
-    null,
-  );
-  const [items, setItems] = useState<InvoiceItem[]>([
-    { id: "", name: "", length: "", width: "", quantity: "1", rate: "" },
+  const [selectedClient, setSelectedClient] = useState<Client | null>(null);
+  const [items, setItems] = useState<InvoiceItemData[]>(() => [
+    createEmptyItem(),
   ]);
-  const [clients, setClients] = useState<GetAllClients[]>([]);
+  const [clients, setClients] = useState<Client[]>([]);
   const [pickerVisible, setPickerVisible] = useState(false);
   const [loadingClients, setLoadingClients] = useState(false);
   const [saving, setSaving] = useState(false);
   const [clientAddress, setClientAddress] = useState("");
 
-  // New state for discount and advance payment modal
   const [showGenerateModal, setShowGenerateModal] = useState(false);
   const [discount, setDiscount] = useState("0");
   const [advancePayment, setAdvancePayment] = useState("0");
@@ -46,72 +58,74 @@ const Create = () => {
     setLoadingClients(true);
     setPickerVisible(true);
     try {
-      const res = await ClientService.getAll();
-      setClients(Array.isArray(res) ? res : res.data || []);
-    } catch (e) {
-      console.error(e);
-      Alert.alert("Error", "Failed to load clients");
+      const list = await getContainer().clientService.getAll();
+      setClients(list);
+    } catch (error) {
+      console.error(error);
+      Alert.alert("Error", "Failed to load clients.");
     } finally {
       setLoadingClients(false);
     }
   };
 
   const addItem = () => {
-    setItems([
-      ...items,
-      {
-        id: Date.now().toString(),
-        name: "",
-        length: "",
-        width: "",
-        quantity: "1",
-        rate: "",
-      },
-    ]);
+    setItems((prev) => [...prev, createEmptyItem()]);
   };
 
-  const updateItem = (id: string, field: keyof InvoiceItem, value: string) => {
-    setItems(
-      items.map((item) =>
-        item.id === id ? { ...item, [field]: value } : item,
-      ),
+  const updateItem = (
+    id: string,
+    field: keyof InvoiceItemData,
+    value: string,
+  ) => {
+    setItems((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, [field]: value } : item)),
     );
   };
 
   const removeItem = (id: string) => {
-    if (items.length === 1) return;
-    setItems(items.filter((item) => item.id !== id));
+    setItems((prev) => {
+      if (prev.length === 1) return prev;
+      return prev.filter((item) => item.id !== id);
+    });
   };
 
-  const subtotalAmount = items.reduce((sum, item) => {
-    const l = parseFloat(item.length) || 0;
-    const w = parseFloat(item.width) || 0;
-    const r = parseFloat(item.rate) || 0;
-    const q = parseFloat(item.quantity) || 0;
-    return sum + l * w * r * q;
-  }, 0);
+  const summary = useMemo(() => {
+    const numericItems = items.map((item) => ({
+      name: item.name,
+      length: parseFloat(item.length) || 0,
+      width: parseFloat(item.width) || 0,
+      rate: parseFloat(item.rate) || 0,
+      quantity: parseFloat(item.quantity) || 0,
+    }));
 
-  const totalSqft = items.reduce((sum, item) => {
-    const l = parseFloat(item.length) || 0;
-    const w = parseFloat(item.width) || 0;
-    return sum + l * w;
-  }, 0);
+    return calculateInvoiceTotals(
+      numericItems,
+      parseFloat(discount) || 0,
+      parseFloat(advancePayment) || 0,
+    );
+  }, [items, discount, advancePayment]);
 
   const handleGenerate = () => {
     if (!selectedClient) {
       return Alert.alert("Missing Info", "Please select a client.");
     }
-    if (subtotalAmount === 0) {
-      return Alert.alert("Missing Info", "Invoice amount cannot be zero.");
+    if (!clientAddress.trim()) {
+      return Alert.alert(
+        "Missing Info",
+        "Please enter a site or billing address.",
+      );
     }
     if (items.some((i) => i.name.trim() === "")) {
-      return Alert.alert("Error", "Please enter a particular for all items.");
+      return Alert.alert("Missing Info", "Please enter a particular for all items.");
     }
-    // Open the modal for discount and advance payment
+    if (summary.subtotal <= 0) {
+      return Alert.alert("Missing Info", "Invoice amount must be greater than zero.");
+    }
     setShowGenerateModal(true);
   };
 
   const handleConfirmGenerate = async () => {
+    if (!selectedClient) return;
     setSaving(true);
     try {
       const apiItems = items.map((item) => ({
@@ -122,44 +136,47 @@ const Create = () => {
         rate: parseFloat(item.rate) || 0,
       }));
 
-      const parsedDiscount = parseFloat(discount) || 0;
-      const parsedAdvancePayment = parseFloat(advancePayment) || 0;
-
-      // grandTotal is no longer sent from the frontend, as the server will calculate it.
-      // The discount and advancePayment are still sent for server-side calculation.
-      await InvoiceService.create({
-        // Assuming InvoiceService.create can take these new fields
-        clientId: selectedClient!.id,
-        clientAddress: clientAddress,
+      const created = await getContainer().invoiceService.create({
+        clientId: selectedClient.id,
+        clientAddress,
         items: apiItems,
-        discount: parsedDiscount, // Pass discount
-        advance_payment: parsedAdvancePayment, // Pass advance payment
+        discount: parseFloat(discount) || 0,
+        advancePayment: parseFloat(advancePayment) || 0,
       });
 
-      // router.push(`/invoice/${id}`);
-
-      Alert.alert("Success", "Invoice generated successfully!", [
-        {
-          text: "View History",
-          onPress: () => router.push("/(tabs)/invoices"),
-        },
-      ]);
-      // Reset fields after successful generation
       setSelectedClient(null);
       setClientAddress("");
-      setItems([
-        { id: "", name: "", length: "", width: "", quantity: "1", rate: "" },
-      ]);
+      setItems([createEmptyItem()]);
       setDiscount("0");
       setAdvancePayment("0");
       setShowGenerateModal(false);
-    } catch (e) {
-      console.error("Error generating invoice:", e);
-      Alert.alert("Error", "Failed to save invoice.");
+
+      Alert.alert(
+        "Success",
+        `Invoice ${created.invoiceNo} generated successfully!`,
+        [
+          {
+            text: "View History",
+            style: "cancel",
+            onPress: () => router.push("/(tabs)/invoices"),
+          },
+          {
+            text: "View Invoice",
+            onPress: () => router.replace(`/invoice/${created.id}`),
+          },
+        ],
+      );
+    } catch (error) {
+      const message =
+        error instanceof AppError
+          ? error.message
+          : "Failed to save invoice locally.";
+      Alert.alert("Validation Error", message);
     } finally {
       setSaving(false);
     }
   };
+
   return (
     <SafeAreaView className="flex-1 bg-[#F2F2F2]" edges={["top"]}>
       {/* Headers */}
@@ -187,7 +204,7 @@ const Create = () => {
                 className={`text-base font-semibold ${selectedClient ? "text-primary" : "text-slate-400"}`}
               >
                 {selectedClient
-                  ? selectedClient.full_name
+                  ? selectedClient.fullName
                   : "Choose a client..."}
               </Text>
               <MaterialIcons name="expand-more" size={24} color="#94a3b8" />
@@ -197,7 +214,7 @@ const Create = () => {
               label="Site or Billing Address"
               placeholder="Enter full address details..."
               value={clientAddress}
-              onChangeText={(t) => setClientAddress(t)}
+              onChangeText={(t: string) => setClientAddress(t)}
             />
           </View>
 
@@ -208,7 +225,7 @@ const Create = () => {
                 Item Details
               </Text>
               <Text className="text-xs font-bold text-primary/60">
-                #{new Date().getFullYear()}-001
+                Auto-Numbered
               </Text>
             </View>
 
@@ -246,7 +263,7 @@ const Create = () => {
               Total Sqft
             </Text>
             <Text className="text-3xl font-black text-slate-900">
-              {totalSqft.toFixed(2)}
+              {summary.totalSqftSum.toFixed(2)}
             </Text>
           </View>
 
@@ -255,15 +272,9 @@ const Create = () => {
               Total Amount
             </Text>
             <Text className="text-3xl font-black text-slate-900">
-              ₹ {subtotalAmount.toFixed(2)}
+              ₹ {summary.subtotal.toFixed(2)}
             </Text>
           </View>
-
-          {/* <View className="bg-green-50 px-2 py-1 rounded">
-            <Text className="text-[10px] font-bold text-green-700 uppercase">
-              Incl. Taxes
-            </Text>
-          </View> */}
         </View>
 
         <TouchableOpacity
@@ -294,8 +305,12 @@ const Create = () => {
       >
         <View className="flex-1 justify-center items-center bg-black/50 p-4">
           <View className="bg-white rounded-xl p-6 w-full max-w-md">
-            <Text className="text-xl font-bold text-primary mb-6 text-center">
+            <Text className="text-xl font-bold text-primary mb-2 text-center">
               Finalize Invoice
+            </Text>
+            <Text className="text-xs text-slate-500 text-center mb-6">
+              Subtotal: ₹{summary.subtotal.toLocaleString("en-IN")} • Net Payable: ₹
+              {Math.max(0, summary.grandTotal).toLocaleString("en-IN")}
             </Text>
 
             <View className="mb-4">
@@ -307,7 +322,7 @@ const Create = () => {
                 placeholder="0.00"
                 keyboardType="numeric"
                 value={discount}
-                onChangeText={(text) => setDiscount(text)}
+                onChangeText={(text: string) => setDiscount(text)}
               />
             </View>
 
@@ -320,7 +335,7 @@ const Create = () => {
                 placeholder="0.00"
                 keyboardType="numeric"
                 value={advancePayment}
-                onChangeText={(text) => setAdvancePayment(text)}
+                onChangeText={(text: string) => setAdvancePayment(text)}
               />
             </View>
 
@@ -362,4 +377,4 @@ const Create = () => {
   );
 };
 
-export default Create;
+export default CreateInvoiceScreen;

@@ -1,13 +1,18 @@
-import InvoicePaper from "@/components/invoices/InvoicePaper";
-import InvoiceActionFooter from "@/components/ui/InvoiceActionFooter";
-import InvoiceService from "@/services/invoice.service";
-import { Invoice } from "@/types";
+import { getContainer } from "@/core/container";
+import { BusinessSettings, Invoice } from "@/core/domain";
+import InvoiceActionFooter from "@/features/invoices/components/InvoiceActionFooter";
+import InvoicePaper from "@/features/invoices/components/InvoicePaper";
 import { MaterialIcons } from "@expo/vector-icons";
-import { File, Paths } from "expo-file-system";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import * as Sharing from "expo-sharing";
-import { useEffect, useState } from "react";
-import { ActivityIndicator, Alert, ScrollView, Text, View } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function InvoicePreviewScreen() {
@@ -15,80 +20,77 @@ export default function InvoicePreviewScreen() {
   const router = useRouter();
 
   const [invoice, setInvoice] = useState<Invoice | null>(null);
+  const [businessSettings, setBusinessSettings] =
+    useState<BusinessSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [isPaid, setIsPaid] = useState(false);
   const [downloading, setDownloading] = useState(false);
 
-  useEffect(() => {
-    if (id) loadInvoice(id as string);
-  }, [id]);
+  const loadInvoice = useCallback(
+    async (invoiceId: string) => {
+      try {
+        const container = getContainer();
+        const [loadedInvoice, loadedSettings] = await Promise.all([
+          container.invoiceService.getById(invoiceId),
+          container.settingsService.getSettings(),
+        ]);
 
-  const loadInvoice = async (invoiceId: string) => {
-    try {
-      const res = await InvoiceService.getById(invoiceId);
-      setInvoice(res.data);
-      setIsPaid(res.data.status === "PAID");
-    } catch (e) {
-      Alert.alert("Error", "Failed to load invoice.");
-      router.back();
-    } finally {
-      setLoading(false);
+        setInvoice(loadedInvoice);
+        setBusinessSettings(loadedSettings);
+        setIsPaid(loadedInvoice.status === "PAID");
+      } catch (error) {
+        Alert.alert(
+          "Error",
+          error instanceof Error ? error.message : "Failed to load invoice.",
+        );
+        router.back();
+      } finally {
+        setLoading(false);
+      }
+    },
+    [router],
+  );
+
+  useEffect(() => {
+    if (id) {
+      loadInvoice(id as string);
     }
-  };
+  }, [id, loadInvoice]);
 
   const handleTogglePaid = async (val: boolean) => {
+    if (!invoice) return;
     setIsPaid(val);
     try {
-      await InvoiceService.updateStatus(id as string, val ? "PAID" : "UNPAID");
-    } catch (e) {
-      Alert.alert("Error", "Failed to update status.");
+      const updated = await getContainer().invoiceService.updateStatus(
+        invoice.id,
+        val ? "PAID" : "UNPAID",
+      );
+      setInvoice(updated);
+    } catch (error) {
+      Alert.alert(
+        "Error",
+        error instanceof Error ? error.message : "Failed to update status.",
+      );
       setIsPaid(!val);
     }
   };
 
-  const handleDownload = async () => {
+  const handleSharePdf = async () => {
     if (!invoice || downloading) return;
 
     setDownloading(true);
     try {
-      const fileName = `Invoice-${invoice.invoiceNo}.pdf`;
-      const targetFile = new File(Paths.cache, fileName);
-
-      if (targetFile.exists) {
-        targetFile.delete();
-      }
-
-      if (!targetFile.parentDirectory.exists) {
-        targetFile.parentDirectory.create();
-      }
-
-      const downloadUrl = InvoiceService.getPdfUrl(id as string);
-      // console.log("Downloading from:", downloadUrl);
-      await File.downloadFileAsync(downloadUrl, targetFile);
-      // console.log("File saved to:", targetFile.uri);
-
-      if (await Sharing.isAvailableAsync()) {
-        await Sharing.shareAsync(targetFile.uri, {
-          UTI: ".pdf",
-          mimeType: "application/pdf",
-          dialogTitle: `Invoice #${invoice.invoiceNo}`,
-        });
-      } else {
-        Alert.alert("Success", "PDF saved!");
+      const result = await getContainer().pdfService.shareInvoicePdf(invoice);
+      if (!result.shared) {
+        Alert.alert("PDF Saved", `Saved locally as ${result.fileName}`);
       }
     } catch (error) {
       console.error(error);
-      Alert.alert("Download Failed", "Could not save the PDF.");
+      Alert.alert("PDF Error", "Could not generate or share the PDF.");
     } finally {
       setDownloading(false);
     }
   };
-
-  // const handleShare = async () => {
-  //   Share.share({
-  //     message: `Here is your invoice #${invoice?.invoiceNo} from Mahaveer Aluminium for ₹${invoice?.grandTotal}.`,
-  //   });
-  // };
 
   if (loading) {
     return (
@@ -98,26 +100,30 @@ export default function InvoicePreviewScreen() {
     );
   }
 
-  if (!invoice) return null;
+  if (!invoice || !businessSettings) return null;
 
   return (
     <SafeAreaView className="flex-1 bg-slate-50" edges={["top"]}>
       {/* Header */}
       <View className="flex-row items-center justify-between p-4 bg-white border-b border-slate-200">
-        <View className="flex-row items-center gap-2">
-          <MaterialIcons
-            name="arrow-back-ios"
-            size={20}
-            color="#2b3d4f"
-            onPress={() => router.back()}
-          />
+        <TouchableOpacity
+          onPress={() => router.back()}
+          className="flex-row items-center gap-2"
+        >
+          <MaterialIcons name="arrow-back-ios" size={20} color="#2b3d4f" />
           <Text className="text-lg font-bold text-primary">
             Invoice Preview
           </Text>
+        </TouchableOpacity>
+        <View
+          className={`px-3 py-1 rounded-full ${isPaid ? "bg-green-100" : "bg-orange-100"}`}
+        >
+          <Text
+            className={`font-bold text-xs uppercase ${isPaid ? "text-green-700" : "text-orange-700"}`}
+          >
+            {isPaid ? "PAID" : "UNPAID"}
+          </Text>
         </View>
-        <Text className="text-primary font-bold text-sm px-3 py-1 bg-slate-100 rounded-lg overflow-hidden">
-          Edit
-        </Text>
       </View>
 
       <ScrollView
@@ -127,19 +133,20 @@ export default function InvoicePreviewScreen() {
         <InvoicePaper
           invoiceNo={invoice.invoiceNo}
           date={invoice.createdAt}
-          clientName={invoice.client?.full_name || "Unknown"}
-          clientAddress={invoice?.clientAddress}
-          // clientGstin={invoice.client?.gstin}
+          clientName={invoice.client?.fullName || "Unknown"}
+          clientAddress={invoice.clientAddress}
+          clientGstin={invoice.client?.gstin}
+          businessSettings={businessSettings}
           items={invoice.items || []}
-          subtotal={Number(invoice.subtotal)}
-          discount={Number(invoice.discount || 0)} // Pass discount
-          advancePayment={Number(invoice.advance_payment || 0)} // Pass advance payment
-          grandTotal={Number(invoice.grandTotal)}
+          subtotal={invoice.subtotal}
+          discount={invoice.discount}
+          advancePayment={invoice.advancePayment}
+          grandTotal={invoice.grandTotal}
         />
         <View className="p-4 rounded-xl bg-blue-50 border border-blue-100 flex-row gap-3 items-center">
           <MaterialIcons name="info" size={20} color="#1e3a8a" />
           <Text className="text-xs text-blue-800 font-medium flex-1">
-            Verify GST numbers before finalizing.
+            Verify client and business details in Settings before sharing PDF.
           </Text>
         </View>
       </ScrollView>
@@ -148,9 +155,8 @@ export default function InvoicePreviewScreen() {
         <InvoiceActionFooter
           isPaid={isPaid}
           onTogglePaid={handleTogglePaid}
-          onDownload={handleDownload}
+          onDownload={handleSharePdf}
           downloading={downloading}
-          // onShare={handleShare}
         />
       </View>
     </SafeAreaView>
