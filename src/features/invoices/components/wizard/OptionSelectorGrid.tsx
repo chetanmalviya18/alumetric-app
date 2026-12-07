@@ -72,7 +72,7 @@ export const OptionSelectorGrid = ({
                 columns === 2 ? "w-[48.5%]" : "w-full"
               } p-4 rounded-xl border flex-row items-center justify-between ${
                 isSelected
-                  ? "bg-primary border-primary shadow-sm"
+                  ? "bg-primary border-primary"
                   : "bg-white border-slate-200"
               }`}
             >

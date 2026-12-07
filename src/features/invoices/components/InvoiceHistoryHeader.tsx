@@ -19,7 +19,7 @@ interface TabButtonProps {
 const TabButton = ({ title, isActive, onPress }: TabButtonProps) => (
   <TouchableOpacity
     onPress={() => onPress(title)}
-    className={`flex-1 items-center justify-center rounded-lg py-1.5 ${isActive ? "bg-white shadow-sm" : ""}`}
+    className={`flex-1 items-center justify-center rounded-lg py-1.5 ${isActive ? "bg-white border border-slate-200" : ""}`}
   >
     <Text
       className={`text-sm font-bold ${isActive ? "text-primary" : "text-slate-400"}`}
