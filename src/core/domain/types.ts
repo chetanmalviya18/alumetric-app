@@ -22,12 +22,33 @@ export interface UpdateClientInput {
   gstin?: string | null;
 }
 
+export type GasketType = "EPDM" | "Nylon" | "None";
+
+export interface ItemHardwareSpec {
+  bearing: string;
+  lock: string;
+  woolPile: boolean;
+  screwCount: number;
+  gasket: GasketType;
+}
+
+export interface InvoiceItemSpecification {
+  itemType: string;
+  category: string;
+  color: string;
+  pipeDetail: string;
+  hardware: ItemHardwareSpec;
+  floorLocation: string;
+  roomLocation: string;
+}
+
 export interface InvoiceItemInput {
   name: string;
   length: number;
   width: number;
   rate: number;
   quantity: number;
+  spec?: InvoiceItemSpecification | null;
 }
 
 export interface CalculatedInvoiceItem extends InvoiceItemInput {

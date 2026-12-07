@@ -1,4 +1,5 @@
 export * from "./errors";
+export * from "./fabricationCatalog";
 export * from "./invoiceCalculator";
 export * from "./numberToWords";
 export * from "./particulars";

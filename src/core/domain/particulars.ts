@@ -11,6 +11,8 @@ export const STANDARD_PARTICULARS = [
 export type StandardParticular = (typeof STANDARD_PARTICULARS)[number];
 
 const SLIDING_WINDOW_SUB_OPTIONS = [
+  "Ind Window 18mm Sliding",
+  "27mm Domal Sliding",
   "2 Track - 2 Glass Shutter",
   "3 Track - 3 Glass Shutter",
   "3 Track - 2 Glass + 1 Mesh",
