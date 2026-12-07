@@ -1,15 +1,14 @@
+import { COLORS } from "@/core/theme/colors";
 import { MaterialIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import React, { useEffect, useRef } from "react";
-import { Animated, Easing, StyleSheet, Text, View } from "react-native";
-import { COLORS } from "../theme/colors";
+import React, { useEffect, useState } from "react";
+import { Animated, StyleSheet, Text, View } from "react-native";
 
 export default function SplashScreen() {
   const router = useRouter();
-  const progress = useRef(new Animated.Value(0)).current;
-  const spinValue = useRef(new Animated.Value(0)).current;
+  const [progress] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     Animated.timing(progress, {
@@ -21,21 +20,7 @@ export default function SplashScreen() {
         router.replace("/(tabs)/home");
       }
     });
-
-    Animated.loop(
-      Animated.timing(spinValue, {
-        toValue: 1,
-        duration: 1200,
-        easing: Easing.linear,
-        useNativeDriver: true,
-      }),
-    ).start();
-  }, []);
-
-  const spin = spinValue.interpolate({
-    inputRange: [0, 1],
-    outputRange: ["0deg", "360deg"],
-  });
+  }, [progress, router]);
 
   const progressWidth = progress.interpolate({
     inputRange: [0, 1],
@@ -76,11 +61,11 @@ export default function SplashScreen() {
         </View>
 
         <View style={styles.textContainer}>
-          <Text style={styles.titleMain}>Aluminium</Text>
-          <View style={styles.subtitleRow}>
+          <Text style={styles.titleMain}>AluMetric</Text>
+          {/* <View style={styles.subtitleRow}>
             <Text style={styles.subtitleThin}>Invoice </Text>
             <Text style={styles.subtitleBold}>Pro</Text>
-          </View>
+          </View> */}
         </View>
 
         <View style={styles.separator} />
@@ -92,7 +77,7 @@ export default function SplashScreen() {
 
       {/* Loader Footer */}
       <View style={styles.footerContainer}>
-        <View style={styles.loadingRow}>
+        {/* <View style={styles.loadingRow}>
           <Animated.View style={{ transform: [{ rotate: spin }] }}>
             <MaterialIcons
               name="autorenew"
@@ -101,7 +86,7 @@ export default function SplashScreen() {
             />
           </Animated.View>
           <Text style={styles.loadingText}>Initializing</Text>
-        </View>
+        </View> */}
         <View style={styles.progressBarTrack}>
           <Animated.View
             style={[styles.progressBarFill, { width: progressWidth }]}

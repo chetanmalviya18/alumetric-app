@@ -4,7 +4,7 @@ import InvoiceActionFooter from "@/features/invoices/components/InvoiceActionFoo
 import InvoicePaper from "@/features/invoices/components/InvoicePaper";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -26,36 +26,40 @@ export default function InvoicePreviewScreen() {
   const [isPaid, setIsPaid] = useState(false);
   const [downloading, setDownloading] = useState(false);
 
-  const loadInvoice = useCallback(
-    async (invoiceId: string) => {
-      try {
-        const container = getContainer();
-        const [loadedInvoice, loadedSettings] = await Promise.all([
-          container.invoiceService.getById(invoiceId),
-          container.settingsService.getSettings(),
-        ]);
+  useEffect(() => {
+    if (!id) return;
+    let active = true;
+    const invoiceId = String(id);
+    const container = getContainer();
 
+    Promise.all([
+      container.invoiceService.getById(invoiceId),
+      container.settingsService.getSettings(),
+    ])
+      .then(([loadedInvoice, loadedSettings]) => {
+        if (!active) return;
         setInvoice(loadedInvoice);
         setBusinessSettings(loadedSettings);
         setIsPaid(loadedInvoice.status === "PAID");
-      } catch (error) {
+      })
+      .catch((error) => {
+        if (!active) return;
         Alert.alert(
           "Error",
           error instanceof Error ? error.message : "Failed to load invoice.",
         );
         router.back();
-      } finally {
-        setLoading(false);
-      }
-    },
-    [router],
-  );
+      })
+      .finally(() => {
+        if (active) {
+          setLoading(false);
+        }
+      });
 
-  useEffect(() => {
-    if (id) {
-      loadInvoice(id as string);
-    }
-  }, [id, loadInvoice]);
+    return () => {
+      active = false;
+    };
+  }, [id, router]);
 
   const handleTogglePaid = async (val: boolean) => {
     if (!invoice) return;

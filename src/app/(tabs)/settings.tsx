@@ -52,22 +52,33 @@ export default function BusinessSettingsScreen() {
   });
 
   useEffect(() => {
-    loadSettings();
-  }, []);
+    let active = true;
 
-  const loadSettings = async () => {
-    try {
-      const data = await getContainer().settingsService.getSettings();
-      setForm(data);
-    } catch (error) {
-      Alert.alert(
-        "Error",
-        error instanceof Error ? error.message : "Failed to load settings.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
+    getContainer()
+      .settingsService.getSettings()
+      .then((data) => {
+        if (active) {
+          setForm(data);
+        }
+      })
+      .catch((error) => {
+        if (active) {
+          Alert.alert(
+            "Error",
+            error instanceof Error ? error.message : "Failed to load settings.",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleSave = async () => {
     setFieldErrors({});

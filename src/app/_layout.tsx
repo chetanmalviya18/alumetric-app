@@ -41,7 +41,7 @@ export default function RootLayout() {
 
   return (
     <DatabaseProvider>
-      <StatusBar style="dark" backgroundColor="#ffffff" translucent={false} />
+      <StatusBar style="dark" />
       <Stack
         screenOptions={{
           headerShown: false,

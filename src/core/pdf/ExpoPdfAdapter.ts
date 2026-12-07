@@ -1,5 +1,3 @@
-// expo-file-system@19 declares "main": "src/index.ts" without shipping src/
-// eslint-disable-next-line import/no-unresolved
 import { File, Paths } from "expo-file-system";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
