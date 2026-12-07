@@ -1,19 +1,17 @@
 import { STANDARD_PARTICULARS } from "@/core/domain";
 import { MaterialIcons } from "@expo/vector-icons";
 import React from "react";
-import {
-  FlatList,
-  Modal,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { FlatList, Modal, Text, TouchableOpacity, View } from "react-native";
 
 interface ParticularPickerProps {
   visible: boolean;
   selectedValue: string;
   isCustomSelected?: boolean;
   options?: readonly string[];
+  title?: string;
+  iconName?: keyof typeof MaterialIcons.glyphMap;
+  customLabel?: string;
+  customSubtitle?: string;
   onSelect: (value: string) => void;
   onSelectCustom: () => void;
   onClose: () => void;
@@ -24,6 +22,10 @@ const ParticularPicker = ({
   selectedValue,
   isCustomSelected = false,
   options = STANDARD_PARTICULARS,
+  title = "Select Particular",
+  iconName = "window",
+  customLabel = "Other (Custom)",
+  customSubtitle = "Type a custom item description",
   onSelect,
   onSelectCustom,
   onClose,
@@ -40,9 +42,7 @@ const ParticularPicker = ({
       <View className="flex-1 bg-black/50 justify-end">
         <View className="bg-white rounded-t-3xl max-h-[75%] p-6">
           <View className="flex-row justify-between items-center mb-4">
-            <Text className="text-xl font-bold text-primary">
-              Select Particular
-            </Text>
+            <Text className="text-xl font-bold text-primary">{title}</Text>
             <TouchableOpacity
               onPress={onClose}
               className="p-2 bg-slate-100 rounded-full"
@@ -76,13 +76,13 @@ const ParticularPicker = ({
                       }`}
                     >
                       <MaterialIcons
-                        name="window"
+                        name={iconName}
                         size={18}
                         color={isSelected ? "#ffffff" : "#64748b"}
                       />
                     </View>
                     <Text
-                      className={`text-base ${
+                      className={`text-base flex-1 ${
                         isSelected
                           ? "font-bold text-primary"
                           : "font-semibold text-slate-800"
@@ -126,12 +126,12 @@ const ParticularPicker = ({
                       color={isCustomSelected ? "#ffffff" : "#64748b"}
                     />
                   </View>
-                  <View>
+                  <View className="flex-1">
                     <Text className="text-base font-bold text-primary">
-                      Other (Custom)
+                      {customLabel}
                     </Text>
                     <Text className="text-xs text-slate-400">
-                      Type a custom item description
+                      {customSubtitle}
                     </Text>
                   </View>
                 </View>
