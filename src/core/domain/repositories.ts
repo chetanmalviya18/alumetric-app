@@ -32,7 +32,7 @@ export interface PersistInvoiceRecord {
   grandTotal: number;
   prefix: string;
   now: string;
-  items: Array<CalculatedInvoiceItem & { id: string }>;
+  items: (CalculatedInvoiceItem & { id: string })[];
 }
 
 /**

@@ -120,7 +120,7 @@ export class SqliteClientRepository implements IClientRepository {
     try {
       const db = await getDatabase();
       const setClauses: string[] = [];
-      const params: Array<string | null> = [];
+      const params: (string | null)[] = [];
 
       if (record.fullName !== undefined) {
         setClauses.push("full_name = ?");

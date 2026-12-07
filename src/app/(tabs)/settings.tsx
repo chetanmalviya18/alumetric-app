@@ -1,10 +1,10 @@
-import { FormInput } from "@/components/ui/FormInput";
-import { FormTextArea } from "@/components/ui/FormTextArea";
-import { PrimaryButton } from "@/components/ui/PrimaryButton";
-import ScreenHeader from "@/components/ui/ScreenHeader";
-import { BusinessSettings, SettingsService } from "@/services/settingService";
+import { FormInput } from "@/core/components/FormInput";
+import { FormTextArea } from "@/core/components/FormTextArea";
+import { PrimaryButton } from "@/core/components/PrimaryButton";
+import ScreenHeader from "@/core/components/ScreenHeader";
+import { getContainer } from "@/core/container";
+import { AppError, BusinessSettings } from "@/core/domain";
 import { MaterialIcons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -18,65 +18,77 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-export default function BusinessSettingsScreen() {
-  const router = useRouter();
+const SectionTitle = ({
+  icon,
+  title,
+}: {
+  icon: keyof typeof MaterialIcons.glyphMap;
+  title: string;
+}) => (
+  <View className="flex-row items-center px-4 pt-6 pb-2 gap-2">
+    <MaterialIcons name={icon} size={16} color="#94a3b8" />
+    <Text className="text-slate-500 text-xs font-bold tracking-widest uppercase">
+      {title}
+    </Text>
+  </View>
+);
 
-  // State
+export default function BusinessSettingsScreen() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<
+    Partial<Record<keyof BusinessSettings, string>>
+  >({});
   const [form, setForm] = useState<BusinessSettings>({
     businessName: "",
     address: "",
+    phone: "",
+    email: "",
     gstin: "",
     invoicePrefix: "INV-",
     currency: "INR",
+    bankDetails: "",
     darkMode: false,
   });
 
-  // 1. Load Data on Mount
   useEffect(() => {
     loadSettings();
   }, []);
 
   const loadSettings = async () => {
     try {
-      const data = await SettingsService.getSettings();
+      const data = await getContainer().settingsService.getSettings();
       setForm(data);
-    } catch (e) {
-      Alert.alert("Error", "Failed to load settings");
+    } catch (error) {
+      Alert.alert(
+        "Error",
+        error instanceof Error ? error.message : "Failed to load settings.",
+      );
     } finally {
       setLoading(false);
     }
   };
 
-  // 2. Save Handler
   const handleSave = async () => {
+    setFieldErrors({});
     setSaving(true);
     try {
-      await SettingsService.saveSettings(form);
-      Alert.alert("Success", "Settings saved successfully!");
-    } catch (e) {
-      Alert.alert("Error", "Failed to save changes.");
+      const saved = await getContainer().settingsService.saveSettings(form);
+      setForm(saved);
+      Alert.alert("Success", "Settings saved locally!");
+    } catch (error) {
+      if (error instanceof AppError) {
+        if (error.field) {
+          setFieldErrors({ [error.field]: error.message });
+        }
+        Alert.alert("Validation Error", error.message);
+      } else {
+        Alert.alert("Error", "Failed to save changes.");
+      }
     } finally {
       setSaving(false);
     }
   };
-
-  // Helper Component: Section Title
-  const SectionTitle = ({
-    icon,
-    title,
-  }: {
-    icon: keyof typeof MaterialIcons.glyphMap;
-    title: string;
-  }) => (
-    <View className="flex-row items-center px-4 pt-6 pb-2 gap-2">
-      <MaterialIcons name={icon} size={16} color="#94a3b8" />
-      <Text className="text-slate-500 text-xs font-bold tracking-widest uppercase">
-        {title}
-      </Text>
-    </View>
-  );
 
   if (loading) {
     return (
@@ -97,6 +109,7 @@ export default function BusinessSettingsScreen() {
         <ScrollView
           className="flex-1"
           contentContainerStyle={{ paddingBottom: 100 }}
+          keyboardShouldPersistTaps="handled"
         >
           {/* --- Section 1: Business Information --- */}
           <SectionTitle icon="business" title="Business Information" />
@@ -104,9 +117,18 @@ export default function BusinessSettingsScreen() {
           <View className="px-6 py-2">
             <FormInput
               label="Business Name"
-              placeholder="e.g. Apex Aluminium"
+              placeholder="e.g. Jai Ambaji Aluminium"
               value={form.businessName}
-              onChangeText={(t) => setForm({ ...form, businessName: t })}
+              error={fieldErrors.businessName}
+              onChangeText={(t) => {
+                setForm({ ...form, businessName: t });
+                if (fieldErrors.businessName) {
+                  setFieldErrors((prev) => ({
+                    ...prev,
+                    businessName: undefined,
+                  }));
+                }
+              }}
             />
 
             <FormTextArea
@@ -117,11 +139,51 @@ export default function BusinessSettingsScreen() {
             />
 
             <FormInput
+              label="Phone Number"
+              placeholder="+91 98765 43210"
+              isOptional
+              keyboardType="phone-pad"
+              value={form.phone}
+              onChangeText={(t) => setForm({ ...form, phone: t })}
+            />
+
+            <FormInput
+              label="Email"
+              placeholder="business@example.com"
+              isOptional
+              keyboardType="email-address"
+              autoCapitalize="none"
+              value={form.email}
+              error={fieldErrors.email}
+              onChangeText={(t) => {
+                setForm({ ...form, email: t });
+                if (fieldErrors.email) {
+                  setFieldErrors((prev) => ({ ...prev, email: undefined }));
+                }
+              }}
+            />
+
+            <FormInput
               label="GSTIN"
               placeholder="00AAAAA0000A1Z5"
+              isOptional
               autoCapitalize="characters"
+              maxLength={15}
               value={form.gstin}
-              onChangeText={(t) => setForm({ ...form, gstin: t })}
+              error={fieldErrors.gstin}
+              onChangeText={(t) => {
+                setForm({ ...form, gstin: t.toUpperCase() });
+                if (fieldErrors.gstin) {
+                  setFieldErrors((prev) => ({ ...prev, gstin: undefined }));
+                }
+              }}
+            />
+
+            <FormTextArea
+              label="Bank Details (Optional)"
+              placeholder="e.g. HDFC Bank | A/C: 50100424567890 | IFSC: HDFC0000123"
+              value={form.bankDetails}
+              onChangeText={(t) => setForm({ ...form, bankDetails: t })}
             />
           </View>
 
@@ -132,20 +194,34 @@ export default function BusinessSettingsScreen() {
             <View className="bg-slate-50 rounded-xl border border-slate-200 overflow-hidden">
               {/* Row 1: Prefix */}
               <View className="flex-row items-center justify-between p-4 border-b border-slate-200">
-                <View>
+                <View className="flex-1 mr-3">
                   <Text className="text-slate-900 font-semibold text-base">
                     Invoice Prefix
                   </Text>
                   <Text className="text-slate-400 text-xs">
                     Used for all new invoices
                   </Text>
+                  {fieldErrors.invoicePrefix && (
+                    <Text className="text-red-500 text-xs mt-1">
+                      {fieldErrors.invoicePrefix}
+                    </Text>
+                  )}
                 </View>
                 <FormInput
                   label=""
-                  className="w-24 text-right font-bold text-lg text-primary bg-transparent border-0 h-auto p-0"
+                  className="w-28 text-right font-bold text-lg text-primary bg-transparent border-0 h-auto p-0"
                   value={form.invoicePrefix}
-                  onChangeText={(t) => setForm({ ...form, invoicePrefix: t })}
-                  maxLength={5}
+                  autoCapitalize="characters"
+                  onChangeText={(t) => {
+                    setForm({ ...form, invoicePrefix: t.toUpperCase() });
+                    if (fieldErrors.invoicePrefix) {
+                      setFieldErrors((prev) => ({
+                        ...prev,
+                        invoicePrefix: undefined,
+                      }));
+                    }
+                  }}
+                  maxLength={10}
                 />
               </View>
 
@@ -185,10 +261,10 @@ export default function BusinessSettingsScreen() {
           {/* Version Info */}
           <View className="py-8 items-center">
             <Text className="text-slate-400 text-xs font-medium">
-              Aluminium Invoice Pro
+              AluMetric • Offline Edition
             </Text>
             <Text className="text-slate-300 text-[10px] mt-1 uppercase tracking-tighter">
-              v1.0.4 • Build 2023.10
+              v1.0.0 • Local SQLite Storage
             </Text>
           </View>
         </ScrollView>
