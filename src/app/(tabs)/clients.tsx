@@ -1,13 +1,14 @@
-import { ClientCard } from "@/components/clients/ClientCard";
-import ClientsHeader from "@/components/clients/ClientsHeader";
-import ClientService from "@/services/client.service";
-import { COLORS } from "@/theme/colors";
-import { GetAllClients } from "@/types";
+import { getContainer } from "@/core/container";
+import { Client } from "@/core/domain";
+import { COLORS } from "@/core/theme/colors";
+import { ClientCard } from "@/features/clients/components/ClientCard";
+import ClientsHeader from "@/features/clients/components/ClientsHeader";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   RefreshControl,
   Text,
@@ -19,47 +20,76 @@ import { SafeAreaView } from "react-native-safe-area-context";
 export default function ClientsScreen() {
   const router = useRouter();
 
-  const [clients, setClients] = useState<GetAllClients[]>([]);
-  const [filteredClients, setFilteredClients] = useState<GetAllClients[]>([]);
+  const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
-  const fetchClients = async () => {
+  const fetchClients = useCallback(async () => {
     try {
-      const res = await ClientService.getAll();
-      const list = Array.isArray(res) ? res : res.data || [];
+      const list = await getContainer().clientService.getAll();
       setClients(list);
-      setFilteredClients(list);
     } catch (error) {
       console.error("Error fetching clients:", error);
+      Alert.alert(
+        "Error",
+        error instanceof Error ? error.message : "Failed to load clients.",
+      );
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  };
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
       fetchClients();
-    }, []),
+    }, [fetchClients]),
   );
 
-  const handleSearch = (text: string) => {
-    setSearchQuery(text);
-    if (!text) {
-      setFilteredClients(clients);
-      return;
+  const filteredClients = useMemo(() => {
+    const trimmed = searchQuery.trim().toLowerCase();
+    if (!trimmed) {
+      return clients;
     }
-    const lowerText = text.toLowerCase();
-    const filtered = clients.filter((c) =>
-      c.full_name.toLowerCase().includes(lowerText),
+    return clients.filter(
+      (c) =>
+        c.fullName.toLowerCase().includes(trimmed) ||
+        (c.phoneNo ?? "").toLowerCase().includes(trimmed) ||
+        (c.gstin ?? "").toLowerCase().includes(trimmed),
     );
-    setFilteredClients(filtered);
+  }, [clients, searchQuery]);
+
+  const handleDeleteClient = (id: string, name: string) => {
+    Alert.alert(
+      "Remove Client",
+      `Remove "${name}" from your active clients? Existing invoices will be preserved.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Remove",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await getContainer().clientService.delete(id);
+              await fetchClients();
+            } catch (error) {
+              Alert.alert(
+                "Error",
+                error instanceof Error
+                  ? error.message
+                  : "Failed to remove client.",
+              );
+            }
+          },
+        },
+      ],
+    );
   };
+
   return (
-    <SafeAreaView className="flex-1 bg-[#F2F2F2]" edges={["top"]}>
-      <ClientsHeader searchQuery={searchQuery} onSearch={handleSearch} />
+    <SafeAreaView className="flex-1 bg-white" edges={["top"]}>
+      <ClientsHeader searchQuery={searchQuery} onSearch={setSearchQuery} />
 
       {/* Main Content */}
       {loading ? (
@@ -69,13 +99,14 @@ export default function ClientsScreen() {
       ) : (
         <FlatList
           data={filteredClients}
-          keyExtractor={(item) => item.id.toString()}
+          keyExtractor={(item) => item.id}
           renderItem={({ item }) => (
             <ClientCard
               id={item.id}
-              name={item.full_name}
-              phone={item.phone_no}
-              // gstin={item.gstin}
+              name={item.fullName}
+              phone={item.phoneNo}
+              gstin={item.gstin}
+              onDelete={handleDeleteClient}
             />
           )}
           contentContainerStyle={{ padding: 16, paddingBottom: 100 }}

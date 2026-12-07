@@ -1,7 +1,8 @@
-import { FormInput } from "@/components/ui/FormInput";
-import { PrimaryButton } from "@/components/ui/PrimaryButton";
-import ScreenHeader from "@/components/ui/ScreenHeader";
-import ClientService from "@/services/client.service";
+import { FormInput } from "@/core/components/FormInput";
+import { PrimaryButton } from "@/core/components/PrimaryButton";
+import ScreenHeader from "@/core/components/ScreenHeader";
+import { getContainer } from "@/core/container";
+import { AppError } from "@/core/domain";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
@@ -18,51 +19,45 @@ export default function CreateClientScreen() {
   const router = useRouter();
 
   const [loading, setLoading] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<{
+    fullName?: string;
+    phoneNo?: string;
+    gstin?: string;
+  }>({});
   const [form, setForm] = useState({
     name: "",
     phone: "",
     gstin: "",
   });
 
-  // Validation Logic
-  const validate = () => {
-    if (!form.name.trim()) {
-      Alert.alert("Missing Information", "Please enter a client name.");
-      return false;
-    }
-    // Basic phone check (optional)
-    if (form.phone.length > 0 && form.phone.length < 10) {
-      Alert.alert(
-        "Invalid Phone",
-        "Please enter a valid 10-digit phone number.",
-      );
-      return false;
-    }
-    return true;
-  };
-
   const handleSave = async () => {
-    if (!validate()) return;
-
+    setFieldErrors({});
     setLoading(true);
     try {
-      // API Call
-      await ClientService.create({
+      const trimmedPhone = form.phone.trim();
+      await getContainer().clientService.create({
         fullName: form.name,
-        phoneNo: form.phone ? "+91 " + form.phone : "",
-        gstin: form.gstin,
+        phoneNo: trimmedPhone ? `+91 ${trimmedPhone}` : null,
+        gstin: form.gstin.trim() || null,
       });
 
-      // Success Alert
       Alert.alert("Success", "Client added successfully!", [
         { text: "OK", onPress: () => router.back() },
       ]);
     } catch (error) {
-      console.error(error);
-      Alert.alert(
-        "Error",
-        "Failed to create client. Please check your connection.",
-      );
+      if (error instanceof AppError) {
+        if (
+          error.field === "fullName" ||
+          error.field === "phoneNo" ||
+          error.field === "gstin"
+        ) {
+          setFieldErrors({ [error.field]: error.message });
+        }
+        Alert.alert("Validation Error", error.message);
+      } else {
+        console.error(error);
+        Alert.alert("Error", "Failed to create client locally.");
+      }
     } finally {
       setLoading(false);
     }
@@ -90,32 +85,33 @@ export default function CreateClientScreen() {
             label="Client Name"
             placeholder="e.g. Rajesh Kumar"
             value={form.name}
-            onChangeText={(t) => setForm({ ...form, name: t })}
+            error={fieldErrors.fullName}
+            onChangeText={(t) => {
+              setForm({ ...form, name: t });
+              if (fieldErrors.fullName) {
+                setFieldErrors((prev) => ({ ...prev, fullName: undefined }));
+              }
+            }}
           />
 
           <FormInput
             label="Phone Number"
             placeholder="00000 00000"
+            isOptional
             keyboardType="number-pad"
             maxLength={10}
             prefix="+91"
             value={form.phone}
-            onChangeText={(t) => setForm({ ...form, phone: t })}
+            error={fieldErrors.phoneNo}
+            onChangeText={(t) => {
+              setForm({ ...form, phone: t.replace(/\D/g, "") });
+              if (fieldErrors.phoneNo) {
+                setFieldErrors((prev) => ({ ...prev, phoneNo: undefined }));
+              }
+            }}
           />
 
           <View className="h-px bg-slate-100 my-6" />
-
-          {/* Legal Section
-          <Text className="text-xs font-bold uppercase tracking-widest text-slate-400 mb-4">
-            Location & Legal
-          </Text> */}
-
-          {/* <FormTextArea
-            label="Site or Billing Address"
-            placeholder="Enter full address details..."
-            value={form.address}
-            onChangeText={(t) => setForm({ ...form, address: t })}
-          /> */}
 
           <FormInput
             label="GSTIN"
@@ -124,7 +120,13 @@ export default function CreateClientScreen() {
             autoCapitalize="characters"
             maxLength={15}
             value={form.gstin}
-            onChangeText={(t) => setForm({ ...form, gstin: t.toUpperCase() })}
+            error={fieldErrors.gstin}
+            onChangeText={(t) => {
+              setForm({ ...form, gstin: t.toUpperCase() });
+              if (fieldErrors.gstin) {
+                setFieldErrors((prev) => ({ ...prev, gstin: undefined }));
+              }
+            }}
           />
         </ScrollView>
       </KeyboardAvoidingView>
