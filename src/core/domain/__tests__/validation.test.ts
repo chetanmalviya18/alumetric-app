@@ -95,6 +95,63 @@ describe("validation", () => {
         }),
       ).toThrow("cannot exceed the subtotal");
     });
+
+    it("normalizes item spec and rejects negative screw count", () => {
+      const result = validateCreateInvoiceInput({
+        clientId: "client-1",
+        clientAddress: "Rani",
+        items: [
+          {
+            ...validItem,
+            spec: {
+              itemType: "Sliding window",
+              category: "Ind Window 18mm Sliding",
+              color: "  White ",
+              pipeDetail: " 40mm Handle ",
+              floorLocation: "First Floor",
+              roomLocation: "Bedroom",
+              hardware: {
+                bearing: "Standard Bearing",
+                lock: "Star Lock",
+                woolPile: true,
+                screwCount: 12.8,
+                gasket: "EPDM",
+              },
+            },
+          },
+        ],
+      });
+
+      expect(result.items[0].spec?.color).toBe("White");
+      expect(result.items[0].spec?.hardware.screwCount).toBe(12);
+
+      expect(() =>
+        validateCreateInvoiceInput({
+          clientId: "client-1",
+          clientAddress: "Rani",
+          items: [
+            {
+              ...validItem,
+              spec: {
+                itemType: "Door",
+                category: "",
+                color: "Grey",
+                pipeDetail: "50mm Section",
+                floorLocation: "Ground Floor",
+                roomLocation: "Hall",
+                hardware: {
+                  bearing: "None",
+                  lock: "None",
+                  woolPile: false,
+                  screwCount: -2,
+                  gasket: "Nylon",
+                },
+              },
+            },
+          ],
+        }),
+      ).toThrow("screw count cannot be negative");
+    });
   });
 
   describe("business settings validation", () => {

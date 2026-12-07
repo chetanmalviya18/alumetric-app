@@ -96,4 +96,40 @@ describe("pdfTemplate", () => {
     expect(html).toContain("HDFC Bank | A/C: 123456 | IFSC: HDFC0000123");
     expect(html).toContain("RUPEES FOUR THOUSAND FIVE HUNDRED ONLY");
   });
+
+  it("renders HTML-escaped fabrication specifications and inch dimensions", () => {
+    const html = buildInvoiceHtml(
+      {
+        ...sampleInvoice,
+        items: [
+          {
+            ...sampleInvoice.items![0],
+            spec: {
+              itemType: "Sliding window",
+              category: "Ind Window 18mm Sliding",
+              color: "Coco <Dark>",
+              pipeDetail: "40mm Handle",
+              floorLocation: "First Floor",
+              roomLocation: "Bedroom",
+              hardware: {
+                bearing: "Standard Bearing",
+                lock: "Star Lock",
+                woolPile: true,
+                screwCount: 16,
+                gasket: "EPDM",
+              },
+            },
+          },
+        ],
+      },
+      sampleSettings,
+    );
+
+    expect(html).toContain("Color: Coco &lt;Dark&gt; | Pipe: 40mm Handle");
+    expect(html).toContain("Location: First Floor • Bedroom");
+    expect(html).toContain(
+      "Hardware: Bearing: Standard Bearing, Lock: Star Lock, Wool Pile, Screws: 16, Gasket: EPDM",
+    );
+    expect(html).toContain(`5&quot; × 4&quot;`);
+  });
 });

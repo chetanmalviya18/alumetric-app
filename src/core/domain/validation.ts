@@ -180,6 +180,32 @@ export const validateCreateInvoiceInput = (
       );
     }
 
+    let normalizedSpec = item.spec ?? null;
+    if (normalizedSpec) {
+      const screwCount = normalizedSpec.hardware?.screwCount ?? 0;
+      if (!Number.isFinite(screwCount) || screwCount < 0) {
+        throw new ValidationError(
+          `Item #${row} screw count cannot be negative.`,
+          "items",
+        );
+      }
+      normalizedSpec = {
+        itemType: (normalizedSpec.itemType ?? "").trim(),
+        category: (normalizedSpec.category ?? "").trim(),
+        color: (normalizedSpec.color ?? "").trim(),
+        pipeDetail: (normalizedSpec.pipeDetail ?? "").trim(),
+        floorLocation: (normalizedSpec.floorLocation ?? "").trim(),
+        roomLocation: (normalizedSpec.roomLocation ?? "").trim(),
+        hardware: {
+          bearing: (normalizedSpec.hardware?.bearing ?? "None").trim(),
+          lock: (normalizedSpec.hardware?.lock ?? "None").trim(),
+          woolPile: Boolean(normalizedSpec.hardware?.woolPile),
+          screwCount: Math.floor(screwCount),
+          gasket: normalizedSpec.hardware?.gasket ?? "None",
+        },
+      };
+    }
+
     return {
       name,
       length: validatePositiveNumber(
@@ -194,6 +220,7 @@ export const validateCreateInvoiceInput = (
         `Item #${row} quantity`,
         "items",
       ),
+      spec: normalizedSpec,
     };
   });
 

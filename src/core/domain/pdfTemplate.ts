@@ -1,10 +1,12 @@
 import { ValidationError } from "./errors";
+import { formatItemSpecLines } from "./fabricationCatalog";
 import { numberToWordsInr } from "./numberToWords";
 import { BusinessSettings, Invoice, InvoiceStatus } from "./types";
 
 export interface PdfLineItemModel {
   description: string;
   dimensions: string;
+  specLines: string[];
   sqft: number;
   qty: number;
   rate: number;
@@ -97,7 +99,8 @@ export const mapInvoiceToPdfModel = (
     },
     items: (invoice.items ?? []).map((item) => ({
       description: item.name,
-      dimensions: `${item.length} x ${item.width}`,
+      dimensions: `${item.length}" × ${item.width}"`,
+      specLines: formatItemSpecLines(item.spec),
       sqft: Number(item.totalSqft),
       qty: Number(item.quantity),
       rate: Number(item.rate),
@@ -131,19 +134,24 @@ export const renderInvoiceHtml = (model: PdfInvoiceModel): string => {
     .join("<br/>");
 
   const itemRows = model.items
-    .map(
-      (item) => `
+    .map((item) => {
+      const specHtml = item.specLines
+        .map((line) => `<div class="subtext">${esc(line)}</div>`)
+        .join("");
+
+      return `
       <tr>
         <td class="col-desc">
           <div class="bold">${esc(item.description)}</div>
+          ${specHtml}
           <div class="subtext">${esc(item.dimensions)}</div>
         </td>
         <td class="col-size">${item.sqft.toFixed(2)}</td>
         <td class="col-qty">${item.qty}</td>
         <td class="col-rate">${formatMoney(item.rate)}</td>
         <td class="col-amt">${formatMoney(item.amount)}</td>
-      </tr>`,
-    )
+      </tr>`;
+    })
     .join("");
 
   const discountRow =

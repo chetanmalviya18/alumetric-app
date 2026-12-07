@@ -37,6 +37,7 @@ export const calculateItem = (
     quantity: item.quantity,
     totalSqft,
     total,
+    spec: item.spec ?? null,
   };
 };
 
