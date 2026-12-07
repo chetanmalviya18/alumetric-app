@@ -122,6 +122,15 @@ export const MIGRATIONS: Migration[] = [
       );
     },
   },
+  {
+    version: 2,
+    name: "add_invoice_item_spec_json",
+    up: async (db) => {
+      await db.execAsync(`
+        ALTER TABLE invoice_items ADD COLUMN spec_json TEXT;
+      `);
+    },
+  },
 ];
 
 /**

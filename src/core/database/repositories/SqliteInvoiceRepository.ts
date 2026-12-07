@@ -5,6 +5,7 @@ import {
   IInvoiceRepository,
   Invoice,
   InvoiceItem,
+  InvoiceItemSpecification,
   InvoiceStatus,
   NotFoundError,
   PersistInvoiceRecord,
@@ -43,6 +44,7 @@ interface InvoiceItemRow {
   quantity: number;
   total_sqft: number;
   total: number;
+  spec_json: string | null;
 }
 
 interface AggregateRow {
@@ -86,6 +88,17 @@ const mapInvoiceRow = (
   items,
 });
 
+const parseSpecJson = (
+  raw: string | null,
+): InvoiceItemSpecification | null => {
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as InvoiceItemSpecification;
+  } catch {
+    return null;
+  }
+};
+
 const mapInvoiceItemRow = (row: InvoiceItemRow): InvoiceItem => ({
   id: row.id,
   invoiceId: row.invoice_id,
@@ -96,6 +109,7 @@ const mapInvoiceItemRow = (row: InvoiceItemRow): InvoiceItem => ({
   quantity: Number(row.quantity),
   totalSqft: Number(row.total_sqft),
   total: Number(row.total),
+  spec: parseSpecJson(row.spec_json),
 });
 
 const generateNextInvoiceNo = async (
@@ -174,7 +188,7 @@ export class SqliteInvoiceRepository implements IInvoiceRepository {
       }
 
       const itemRows = await db.getAllAsync<InvoiceItemRow>(
-        `SELECT id, invoice_id, name, length, width, rate, quantity, total_sqft, total
+        `SELECT id, invoice_id, name, length, width, rate, quantity, total_sqft, total, spec_json
          FROM invoice_items
          WHERE invoice_id = ?
          ORDER BY rowid ASC`,
@@ -216,8 +230,8 @@ export class SqliteInvoiceRepository implements IInvoiceRepository {
         for (const item of record.items) {
           await txn.runAsync(
             `INSERT INTO invoice_items (
-              id, invoice_id, name, length, width, rate, quantity, total_sqft, total
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+              id, invoice_id, name, length, width, rate, quantity, total_sqft, total, spec_json
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
               item.id,
               record.id,
@@ -228,6 +242,7 @@ export class SqliteInvoiceRepository implements IInvoiceRepository {
               item.quantity,
               item.totalSqft,
               item.total,
+              item.spec ? JSON.stringify(item.spec) : null,
             ],
           );
         }

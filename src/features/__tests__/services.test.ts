@@ -317,4 +317,41 @@ describe("Application Services (in-memory)", () => {
       }),
     ).rejects.toThrow(NotFoundError);
   });
+
+  it("persists structured fabrication specifications on invoice items", async () => {
+    const client = await clientService.create({ fullName: "Spec Client" });
+    const created = await invoiceService.create({
+      clientId: client.id,
+      clientAddress: "Main Market",
+      items: [
+        {
+          name: "Sliding window (Ind Window 18mm Sliding)",
+          length: 48,
+          width: 36,
+          rate: 300,
+          quantity: 1,
+          spec: {
+            itemType: "Sliding window",
+            category: "Ind Window 18mm Sliding",
+            color: "White",
+            pipeDetail: "40mm Handle",
+            floorLocation: "First Floor",
+            roomLocation: "Hall",
+            hardware: {
+              bearing: "Heavy Duty Bearing",
+              lock: "Star Lock",
+              woolPile: true,
+              screwCount: 16,
+              gasket: "EPDM",
+            },
+          },
+        },
+      ],
+    });
+
+    const loaded = await invoiceService.getById(created.id);
+    expect(loaded.items?.[0].spec?.category).toBe("Ind Window 18mm Sliding");
+    expect(loaded.items?.[0].spec?.hardware.gasket).toBe("EPDM");
+    expect(loaded.items?.[0].spec?.roomLocation).toBe("Hall");
+  });
 });
