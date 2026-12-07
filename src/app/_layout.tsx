@@ -12,6 +12,7 @@ import { useEffect } from "react";
 import { View } from "react-native";
 
 // 1. Import your global CSS file for NativeWind to work
+import { DatabaseProvider } from "@/core/providers/DatabaseProvider";
 import "../global.css";
 
 // 2. Keep the splash screen visible while fonts are loading
@@ -39,7 +40,7 @@ export default function RootLayout() {
   }
 
   return (
-    <>
+    <DatabaseProvider>
       <StatusBar style="dark" backgroundColor="#ffffff" translucent={false} />
       <Stack
         screenOptions={{
@@ -74,6 +75,6 @@ export default function RootLayout() {
           }}
         />
       </Stack>
-    </>
+    </DatabaseProvider>
   );
 }
