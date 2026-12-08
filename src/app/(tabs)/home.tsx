@@ -1,11 +1,16 @@
+import {
+  IosGroupedSection,
+  IosListRow,
+  IosPrimaryButton,
+} from "@/core/components/ios";
 import { getContainer } from "@/core/container";
-import { DashboardStats } from "@/core/domain";
+import { DashboardStats, Invoice } from "@/core/domain";
+import { IOS_AMBIENT_GRADIENT } from "@/core/theme/colors";
 import { ManagementGrid } from "@/features/dashboard/components/ActionGrid";
 import { HomeHeader } from "@/features/dashboard/components/Header";
 import { ReceivablesCard } from "@/features/dashboard/components/ReceivablesCard";
-import { StatCard } from "@/features/dashboard/components/StatCard";
-import { MaterialIcons } from "@expo/vector-icons";
 import dayjs from "dayjs";
+import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import {
@@ -16,6 +21,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import Animated, { FadeInDown } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function HomeScreen() {
@@ -23,6 +29,7 @@ export default function HomeScreen() {
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [recentDocs, setRecentDocs] = useState<Invoice[]>([]);
 
   const [stats, setStats] = useState<DashboardStats>({
     totalVolume: 0,
@@ -36,8 +43,13 @@ export default function HomeScreen() {
 
   const fetchDashboardData = useCallback(async () => {
     try {
-      const data = await getContainer().dashboardService.getStats();
+      const container = getContainer();
+      const [data, docs] = await Promise.all([
+        container.dashboardService.getStats(),
+        container.invoiceService.getAll(),
+      ]);
       setStats(data);
+      setRecentDocs(docs.slice(0, 4));
     } catch (error) {
       console.error("Error fetching dashboard data from HomeScreen:", error);
     } finally {
@@ -62,90 +74,147 @@ export default function HomeScreen() {
 
   if (loading) {
     return (
-      <View className="flex-1 justify-center items-center bg-white">
+      <LinearGradient
+        colors={IOS_AMBIENT_GRADIENT}
+        style={{ flex: 1, justifyContent: "center", alignItems: "center" }}
+      >
         <ActivityIndicator size="large" color="#2b3d4f" />
-        <Text className="text-slate-400 mt-4 font-bold text-xs uppercase tracking-widest">
-          Loading Business Data...
-        </Text>
-      </View>
+      </LinearGradient>
     );
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-white" edges={["top"]}>
-      <HomeHeader />
+    <LinearGradient colors={IOS_AMBIENT_GRADIENT} style={{ flex: 1 }}>
+      <SafeAreaView className="flex-1" edges={["top"]}>
+        <HomeHeader />
 
-      <ScrollView
-        className="flex-1 px-6 pt-6"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 40 }}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            colors={["#2b3d4f"]}
-          />
-        }
-      >
-        {/* Primary Action */}
-        <TouchableOpacity
-          onPress={() => router.push("/invoice/create")}
-          activeOpacity={0.9}
-          className="w-full bg-primary py-5 px-6 rounded-xl flex-row items-center justify-between shadow-lg shadow-primary/30 mb-8"
+        <ScrollView
+          className="flex-1 px-4 pt-2"
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingBottom: 120 }}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor="#2b3d4f"
+              colors={["#2b3d4f"]}
+            />
+          }
         >
-          <View className="flex-row items-center gap-4">
-            <View className="bg-white/10 p-2 rounded-lg">
-              <MaterialIcons name="post-add" size={24} color="white" />
+          {/* Summary Hero Card */}
+          <Animated.View entering={FadeInDown.duration(240)} className="mb-4">
+            <View className="flex-row items-center justify-between px-4 mb-2">
+              <Text className="text-[12px] font-semibold uppercase tracking-wide text-[#5E6B7A]">
+                Overview
+              </Text>
+              <Text className="text-[12px] font-medium text-[#5E6B7A]">
+                {currentMonthLabel}
+              </Text>
             </View>
-            <Text className="text-white text-lg font-bold tracking-tight">
-              Create New Invoice
-            </Text>
-          </View>
-          <MaterialIcons
-            name="arrow-forward-ios"
-            size={16}
-            color="rgba(255,255,255,0.5)"
-          />
-        </TouchableOpacity>
-
-        {/* Overview Section */}
-        <View className="flex-row items-baseline justify-between mb-4">
-          <Text className="text-xl font-extrabold text-primary tracking-tight">
-            Business Overview
-          </Text>
-          <Text className="text-xs font-bold text-slate-400 uppercase tracking-tighter">
-            {currentMonthLabel}
-          </Text>
-        </View>
-
-        <View className="gap-4 mb-8">
-          <ReceivablesCard
-            total={formatMoney(stats.totalReceivable)}
-            percentPaid={stats.percentPaid}
-          />
-
-          <View className="flex-row gap-4">
-            <StatCard
-              label="Paid"
-              amount={formatMoney(stats.paidTotal)}
-              subtext={`${stats.paidCount} Invoices`}
-              type="success"
+            <ReceivablesCard
+              total={formatMoney(stats.totalReceivable)}
+              percentPaid={stats.percentPaid}
+              totalVolume={formatMoney(stats.totalVolume)}
+              paidAmount={formatMoney(stats.paidTotal)}
+              paidSubtext={`${stats.paidCount} bills`}
+              unpaidAmount={formatMoney(stats.unpaidTotal)}
+              unpaidSubtext={`${stats.unpaidCount} pending`}
             />
-            <StatCard
-              label="Unpaid"
-              amount={formatMoney(stats.unpaidTotal)}
-              subtext={`${stats.unpaidCount} Pending`}
-              type="danger"
+          </Animated.View>
+
+        {/* Separate Invoice & Quotation Primary Actions */}
+        <Animated.View
+          entering={FadeInDown.duration(240).delay(40)}
+          className="mb-6 flex-row gap-3"
+        >
+          <View className="flex-1">
+            <IosPrimaryButton
+              title="New Invoice"
+              icon="receipt-outline"
+              onPress={() => router.push("/invoice/create")}
+              variant="primary"
+              compact
             />
           </View>
-        </View>
+          <View className="flex-1">
+            <IosPrimaryButton
+              title="New Quote"
+              icon="document-text-outline"
+              onPress={() => router.push("/quote/create" as any)}
+              variant="secondary"
+              compact
+            />
+          </View>
+        </Animated.View>
 
-        {/* Management Grid */}
-        <Text className="text-xl font-extrabold text-primary tracking-tight mb-4">
-          Management
-        </Text>
-        <ManagementGrid />
-      </ScrollView>
-    </SafeAreaView>
+        {/* Workshop Grouped Menu */}
+        <Animated.View
+          entering={FadeInDown.duration(240).delay(80)}
+          className="mb-6"
+        >
+          <ManagementGrid />
+        </Animated.View>
+
+        {/* Recent Bills Inset-Grouped List */}
+        {recentDocs.length > 0 && (
+          <Animated.View entering={FadeInDown.duration(240).delay(120)}>
+            <IosGroupedSection
+              header="Recent Bills"
+              rightHeader={
+                <TouchableOpacity
+                  onPress={() => router.push("/(tabs)/invoices")}
+                >
+                  <Text className="text-[13px] font-semibold text-[#2b3d4f]">
+                    See All
+                  </Text>
+                </TouchableOpacity>
+              }
+            >
+              {recentDocs.map((doc, idx) => {
+                const customerName = doc.client?.fullName || "Customer";
+                const initial =
+                  customerName.trim().charAt(0).toUpperCase() || "C";
+                const isQuote = doc.docType === "QUOTE";
+                const isPaid = doc.status === "PAID";
+                const isLast = idx === recentDocs.length - 1;
+
+                return (
+                  <IosListRow
+                    key={doc.id}
+                    avatarText={initial}
+                    title={customerName}
+                    subtitle={`${doc.invoiceNo} • ${dayjs(doc.createdAt).format(
+                      "DD MMM",
+                    )}`}
+                    rightElement={
+                      <View className="items-end mr-1">
+                        <Text className="text-[15px] font-semibold text-[#0F172A]">
+                          {formatMoney(doc.grandTotal)}
+                        </Text>
+                        <Text
+                          className={`text-[11px] font-semibold ${
+                            isQuote
+                              ? "text-[#8E8E93]"
+                              : isPaid
+                                ? "text-[#248A3D]"
+                                : "text-[#FF3B30]"
+                          }`}
+                        >
+                          {isQuote ? "Quote" : isPaid ? "Paid" : "Unpaid"}
+                        </Text>
+                      </View>
+                    }
+                    showChevron
+                    showDivider={!isLast}
+                    onPress={() => router.push(`/invoice/${doc.id}`)}
+                  />
+                );
+              })}
+            </IosGroupedSection>
+          </Animated.View>
+        )}
+        </ScrollView>
+      </SafeAreaView>
+    </LinearGradient>
   );
 }

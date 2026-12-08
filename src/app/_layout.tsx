@@ -3,6 +3,7 @@ import {
   Manrope_500Medium,
   Manrope_600SemiBold,
   Manrope_700Bold,
+  Manrope_800ExtraBold,
 } from "@expo-google-fonts/manrope";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
@@ -12,6 +13,7 @@ import { useEffect } from "react";
 import { View } from "react-native";
 
 // 1. Import your global CSS file for NativeWind to work
+import { AppLockGate } from "@/core/components/AppLockGate";
 import { DatabaseProvider } from "@/core/providers/DatabaseProvider";
 import "../global.css";
 
@@ -25,6 +27,7 @@ export default function RootLayout() {
     Manrope_500Medium,
     Manrope_600SemiBold,
     Manrope_700Bold,
+    Manrope_800ExtraBold,
   });
 
   // 4. Hide splash screen once fonts are ready
@@ -41,11 +44,12 @@ export default function RootLayout() {
 
   return (
     <DatabaseProvider>
-      <StatusBar style="dark" />
+      <AppLockGate>
+        <StatusBar style="dark" />
       <Stack
         screenOptions={{
           headerShown: false,
-          contentStyle: { backgroundColor: "#ffffff" }, // Default white bg
+          contentStyle: { backgroundColor: "#EEF2F6" },
         }}
       >
         {/* The Landing/Splash logic */}
@@ -65,6 +69,17 @@ export default function RootLayout() {
           }}
         />
 
+        {/* Modal: Create Quotation */}
+        <Stack.Screen
+          name="quote/create"
+          options={{
+            title: "Create New Quotation",
+            headerShown: false,
+            presentation: "modal",
+            headerTitleStyle: { fontFamily: "Manrope_700Bold" },
+          }}
+        />
+
         {/* Screen: Client Details */}
         <Stack.Screen
           name="client/[id]"
@@ -74,7 +89,48 @@ export default function RootLayout() {
             headerTitleStyle: { fontFamily: "Manrope_700Bold" },
           }}
         />
+
+        {/* Screen: Quick Fabrication Calculator */}
+        <Stack.Screen
+          name="calculator"
+          options={{
+            title: "Quick Calculator",
+            headerShown: false,
+            headerTitleStyle: { fontFamily: "Manrope_700Bold" },
+          }}
+        />
+
+        {/* Screen: Materials & Shop Stock */}
+        <Stack.Screen
+          name="materials"
+          options={{
+            title: "Materials & Shop Stock",
+            headerShown: false,
+            headerTitleStyle: { fontFamily: "Manrope_700Bold" },
+          }}
+        />
+
+        {/* Screen: Project Material Plan */}
+        <Stack.Screen
+          name="invoice/material-plan"
+          options={{
+            title: "Material & Purchase Plan",
+            headerShown: false,
+            headerTitleStyle: { fontFamily: "Manrope_700Bold" },
+          }}
+        />
+
+        {/* Screen: Offline Business Reports */}
+        <Stack.Screen
+          name="reports"
+          options={{
+            title: "Reports",
+            headerShown: false,
+            headerTitleStyle: { fontFamily: "Manrope_700Bold" },
+          }}
+        />
       </Stack>
+      </AppLockGate>
     </DatabaseProvider>
   );
 }

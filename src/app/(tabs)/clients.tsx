@@ -1,9 +1,15 @@
+import { ScalePressable } from "@/core/components/motion";
 import { getContainer } from "@/core/container";
 import { Client } from "@/core/domain";
-import { COLORS } from "@/core/theme/colors";
+import {
+  COLORS,
+  HERO_GRADIENT,
+  IOS_AMBIENT_GRADIENT,
+} from "@/core/theme/colors";
 import { ClientCard } from "@/features/clients/components/ClientCard";
 import ClientsHeader from "@/features/clients/components/ClientsHeader";
-import { MaterialIcons } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useMemo, useState } from "react";
 import {
@@ -12,13 +18,18 @@ import {
   FlatList,
   RefreshControl,
   Text,
-  TouchableOpacity,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import Animated, { FadeInDown } from "react-native-reanimated";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 
 export default function ClientsScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const fabBottom = Math.max(insets.bottom, 12) + 78;
 
   const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
@@ -88,7 +99,8 @@ export default function ClientsScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-white" edges={["top"]}>
+    <LinearGradient colors={IOS_AMBIENT_GRADIENT} style={{ flex: 1 }}>
+      <SafeAreaView className="flex-1" edges={["top"]}>
       <ClientsHeader searchQuery={searchQuery} onSearch={setSearchQuery} />
 
       {/* Main Content */}
@@ -100,16 +112,22 @@ export default function ClientsScreen() {
         <FlatList
           data={filteredClients}
           keyExtractor={(item) => item.id}
-          renderItem={({ item }) => (
-            <ClientCard
-              id={item.id}
-              name={item.fullName}
-              phone={item.phoneNo}
-              gstin={item.gstin}
-              onDelete={handleDeleteClient}
-            />
+          renderItem={({ item, index }) => (
+            <Animated.View
+              entering={FadeInDown.duration(220).delay(
+                Math.min(index, 7) * 35,
+              )}
+            >
+              <ClientCard
+                id={item.id}
+                name={item.fullName}
+                phone={item.phoneNo}
+                gstin={item.gstin}
+                onDelete={handleDeleteClient}
+              />
+            </Animated.View>
           )}
-          contentContainerStyle={{ padding: 16, paddingBottom: 100 }}
+          contentContainerStyle={{ padding: 16, paddingBottom: 170 }}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -122,9 +140,9 @@ export default function ClientsScreen() {
           }
           ListEmptyComponent={
             <View className="items-center justify-center mt-20">
-              <MaterialIcons name="person-off" size={48} color={"#cbd5e1"} />
-              <Text className="text-slate-400 mt-4 font-medium">
-                No clients found.
+              <Ionicons name="people-outline" size={48} color="#94A3B8" />
+              <Text className="text-[#5E6B7A] mt-4 font-medium text-[15px]">
+                No customers found.
               </Text>
             </View>
           }
@@ -132,16 +150,41 @@ export default function ClientsScreen() {
       )}
 
       {/* Floating Action Button (FAB) */}
-      <TouchableOpacity
+      <ScalePressable
         onPress={() => router.push("/client/create")}
-        activeOpacity={0.9}
-        className="absolute bottom-6 right-6 flex-row items-center gap-3 bg-primary px-6 py-4 rounded-full shadow-xl shadow-primary/40"
+        containerStyle={{ position: "absolute", right: 16, bottom: fabBottom }}
+        style={{
+          borderRadius: 999,
+          overflow: "hidden",
+          shadowColor: "#1e2b38",
+          shadowOffset: { width: 0, height: 6 },
+          shadowOpacity: 0.18,
+          shadowRadius: 14,
+          elevation: 6,
+        }}
       >
-        <MaterialIcons name="person-add" size={24} color={"white"} />
-        <Text className="text-white font-extrabold text-sm uppercase tracking-wider">
-          Add Client
-        </Text>
-      </TouchableOpacity>
-    </SafeAreaView>
+        <LinearGradient
+          colors={HERO_GRADIENT}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={{
+            borderRadius: 999,
+            borderWidth: 1,
+            borderColor: "rgba(255, 255, 255, 0.28)",
+            paddingHorizontal: 20,
+            paddingVertical: 14,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 8,
+          }}
+        >
+          <Ionicons name="person-add-outline" size={19} color="#FFFFFF" />
+          <Text className="text-white font-semibold text-[15px]">
+            Add Customer
+          </Text>
+        </LinearGradient>
+      </ScalePressable>
+      </SafeAreaView>
+    </LinearGradient>
   );
 }
