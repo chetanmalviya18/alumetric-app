@@ -27,17 +27,31 @@
     "plugins": [
       "expo-router",
       "expo-font",
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#EEF2F6",
+          "image": "./src/assets/icon.png",
+          "imageWidth": 160,
+          "resizeMode": "contain"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
     },
     "extra": {
-      "router": {},
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
       "eas": {
-        "projectId": "6121048b-8559-4af5-86b0-c967a151ee85"
+        "projectId": "cabe1f23-b4fe-4ab0-ad86-dd090255b3b3"
       }
-    }
+    },
+    "owner": "blazy2844"
   }
 }

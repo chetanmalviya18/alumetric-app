@@ -44,4 +44,27 @@ app-example
 
 # tools
 .vscode
+.vscode/
 .qodo
+.specs/
+.gemini/
+.claude/
+.cursor/
+.agent/
+.idea/
+
+# build outputs & mobile binaries
+*.apk
+*.aab
+*.ipa
+.gradle/
+build/
+coverage/
+local.properties
+*.hprof
+
+# logs, OS & temporary files
+*.log
+Thumbs.db
+tmp/
+temp/
