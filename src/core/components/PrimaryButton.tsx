@@ -1,5 +1,6 @@
+import { ScalePressable } from "@/core/components/motion";
 import { MaterialIcons } from "@expo/vector-icons";
-import { ActivityIndicator, Text, TouchableOpacity } from "react-native";
+import { ActivityIndicator, Text } from "react-native";
 
 interface PrimaryButtonProps {
   title: string;
@@ -15,12 +16,11 @@ export const PrimaryButton = ({
   isLoading,
 }: PrimaryButtonProps) => {
   return (
-    <TouchableOpacity
+    <ScalePressable
       onPress={onPress}
       disabled={isLoading}
-      activeOpacity={0.8}
-      // Removed transition/hover classes to be safe
-      className="w-full bg-primary py-4 rounded-xl shadow-md shadow-primary/30 flex-row items-center justify-center gap-2"
+      elevated
+      className="w-full bg-primary py-4 px-6 rounded-full flex-row items-center justify-center gap-2"
     >
       {isLoading ? (
         <ActivityIndicator color="white" />
@@ -30,6 +30,6 @@ export const PrimaryButton = ({
           <Text className="text-white font-bold text-base">{title}</Text>
         </>
       )}
-    </TouchableOpacity>
+    </ScalePressable>
   );
 };
