@@ -2,6 +2,9 @@ import {
   Client,
   DashboardAggregates,
   DatabaseError,
+  DocumentType,
+  ExtraChargeLine,
+  GstMode,
   IInvoiceRepository,
   Invoice,
   InvoiceItem,
@@ -16,12 +19,19 @@ import { SQLiteExecutor } from "../migrations";
 interface InvoiceWithClientRow {
   id: string;
   invoice_no: string;
+  doc_type: string | null;
   status: InvoiceStatus;
   client_address: string;
   discount: number;
   advance_payment: number;
   subtotal: number;
   grand_total: number;
+  gst_mode: string | null;
+  gst_rate: number | null;
+  gst_amount: number | null;
+  extra_charges_json: string | null;
+  terms_text: string | null;
+  converted_from_quote_id: string | null;
   client_id: string;
   created_at: string;
   updated_at: string;
@@ -69,35 +79,40 @@ const mapJoinedClient = (row: InvoiceWithClientRow): Client | undefined => {
   };
 };
 
+const parseJsonSafe = <T>(raw: string | null, fallback: T): T => {
+  if (!raw) return fallback;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+};
+
 const mapInvoiceRow = (
   row: InvoiceWithClientRow,
   items?: InvoiceItem[],
 ): Invoice => ({
   id: row.id,
   invoiceNo: row.invoice_no,
+  docType: (row.doc_type as DocumentType | null) ?? "INVOICE",
   status: row.status,
   clientAddress: row.client_address,
   discount: Number(row.discount),
   advancePayment: Number(row.advance_payment),
   subtotal: Number(row.subtotal),
   grandTotal: Number(row.grand_total),
+  gstMode: (row.gst_mode as GstMode | null) ?? "NONE",
+  gstRate: Number(row.gst_rate ?? 0),
+  gstAmount: Number(row.gst_amount ?? 0),
+  extraCharges: parseJsonSafe<ExtraChargeLine[]>(row.extra_charges_json, []),
+  termsText: row.terms_text ?? "",
+  convertedFromQuoteId: row.converted_from_quote_id ?? null,
   clientId: row.client_id,
   createdAt: row.created_at,
   updatedAt: row.updated_at,
   client: mapJoinedClient(row),
   items,
 });
-
-const parseSpecJson = (
-  raw: string | null,
-): InvoiceItemSpecification | null => {
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as InvoiceItemSpecification;
-  } catch {
-    return null;
-  }
-};
 
 const mapInvoiceItemRow = (row: InvoiceItemRow): InvoiceItem => ({
   id: row.id,
@@ -109,7 +124,7 @@ const mapInvoiceItemRow = (row: InvoiceItemRow): InvoiceItem => ({
   quantity: Number(row.quantity),
   totalSqft: Number(row.total_sqft),
   total: Number(row.total),
-  spec: parseSpecJson(row.spec_json),
+  spec: parseJsonSafe<InvoiceItemSpecification | null>(row.spec_json, null),
 });
 
 const generateNextInvoiceNo = async (
@@ -150,8 +165,10 @@ export class SqliteInvoiceRepository implements IInvoiceRepository {
       const db = await getDatabase();
       const rows = await db.getAllAsync<InvoiceWithClientRow>(
         `SELECT
-           i.id, i.invoice_no, i.status, i.client_address,
+           i.id, i.invoice_no, i.doc_type, i.status, i.client_address,
            i.discount, i.advance_payment, i.subtotal, i.grand_total,
+           i.gst_mode, i.gst_rate, i.gst_amount, i.extra_charges_json,
+           i.terms_text, i.converted_from_quote_id,
            i.client_id, i.created_at, i.updated_at,
            c.id AS c_id, c.full_name AS c_full_name, c.phone_no AS c_phone_no,
            c.gstin AS c_gstin, c.created_at AS c_created_at,
@@ -171,8 +188,10 @@ export class SqliteInvoiceRepository implements IInvoiceRepository {
       const db = await getDatabase();
       const row = await db.getFirstAsync<InvoiceWithClientRow>(
         `SELECT
-           i.id, i.invoice_no, i.status, i.client_address,
+           i.id, i.invoice_no, i.doc_type, i.status, i.client_address,
            i.discount, i.advance_payment, i.subtotal, i.grand_total,
+           i.gst_mode, i.gst_rate, i.gst_amount, i.extra_charges_json,
+           i.terms_text, i.converted_from_quote_id,
            i.client_id, i.created_at, i.updated_at,
            c.id AS c_id, c.full_name AS c_full_name, c.phone_no AS c_phone_no,
            c.gstin AS c_gstin, c.created_at AS c_created_at,
@@ -210,17 +229,27 @@ export class SqliteInvoiceRepository implements IInvoiceRepository {
 
         await txn.runAsync(
           `INSERT INTO invoices (
-            id, invoice_no, status, client_address, discount, advance_payment,
-            subtotal, grand_total, client_id, created_at, updated_at
-          ) VALUES (?, ?, 'UNPAID', ?, ?, ?, ?, ?, ?, ?, ?)`,
+            id, invoice_no, doc_type, status, client_address, discount, advance_payment,
+            subtotal, grand_total, gst_mode, gst_rate, gst_amount, extra_charges_json,
+            terms_text, converted_from_quote_id, client_id, created_at, updated_at
+          ) VALUES (?, ?, ?, 'UNPAID', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             record.id,
             invoiceNo,
+            record.docType ?? "INVOICE",
             record.clientAddress,
             record.discount,
             record.advancePayment,
             record.subtotal,
             record.grandTotal,
+            record.gstMode ?? "NONE",
+            record.gstRate ?? 0,
+            record.gstAmount ?? 0,
+            record.extraCharges && record.extraCharges.length > 0
+              ? JSON.stringify(record.extraCharges)
+              : null,
+            record.termsText ?? "",
+            record.convertedFromQuoteId ?? null,
             record.clientId,
             record.now,
             record.now,
@@ -299,7 +328,8 @@ export class SqliteInvoiceRepository implements IInvoiceRepository {
            COALESCE(SUM(CASE WHEN status = 'UNPAID' THEN grand_total ELSE 0 END), 0) AS unpaid_total,
            COALESCE(SUM(CASE WHEN status = 'PAID' THEN 1 ELSE 0 END), 0) AS paid_count,
            COALESCE(SUM(CASE WHEN status = 'UNPAID' THEN 1 ELSE 0 END), 0) AS unpaid_count
-         FROM invoices`,
+         FROM invoices
+         WHERE doc_type = 'INVOICE'`,
       );
 
       return {
