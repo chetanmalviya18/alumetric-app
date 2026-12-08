@@ -1,8 +1,11 @@
 import { FormTextArea } from "@/core/components/FormTextArea";
+import { IosGroupedSection } from "@/core/components/ios";
+import { ScalePressable } from "@/core/components/motion";
 import { Client } from "@/core/domain";
-import { MaterialIcons } from "@expo/vector-icons";
+import { IOS_GLASS_PILL, IOS_GLASS_SURFACE } from "@/core/theme/colors";
+import { Ionicons } from "@expo/vector-icons";
 import React from "react";
-import { Text, TouchableOpacity, View } from "react-native";
+import { Text, View } from "react-native";
 
 interface StageClientStepProps {
   selectedClient: Client | null;
@@ -21,54 +24,60 @@ export const StageClientStep = ({
 }: StageClientStepProps) => {
   return (
     <View className="gap-5">
-      <View>
-        <View className="flex-row items-center justify-between mb-2">
-          <Text className="text-xs font-bold uppercase tracking-widest text-slate-500">
-            Select Client
-          </Text>
-          <TouchableOpacity
+      <IosGroupedSection
+        header="Customer"
+        rightHeader={
+          <ScalePressable
             onPress={onCreateNewClient}
-            className="flex-row items-center gap-1"
+            style={[IOS_GLASS_PILL, { borderRadius: 999 }]}
+            className="flex-row items-center gap-1 py-1.5 px-3 rounded-full"
           >
-            <MaterialIcons name="person-add" size={15} color="#2b3d4f" />
-            <Text className="text-xs font-bold text-primary">
-              Add New Client
+            <Ionicons name="person-add-outline" size={14} color="#2b3d4f" />
+            <Text className="text-[12px] font-semibold text-[#2b3d4f]">
+              Add New
             </Text>
-          </TouchableOpacity>
-        </View>
-
-        <TouchableOpacity
+          </ScalePressable>
+        }
+      >
+        <ScalePressable
           onPress={onOpenClientPicker}
-          activeOpacity={0.75}
-          className="bg-white border border-slate-200 rounded-xl p-4 flex-row items-center justify-between shadow-sm"
+          scaleTo={0.985}
+          className="px-4 py-4 flex-row items-center justify-between"
         >
-          <View className="flex-row items-center gap-3 flex-1 pr-3">
-            <View className="h-11 w-11 rounded-full bg-slate-100 items-center justify-center">
-              <MaterialIcons name="person" size={22} color="#2b3d4f" />
+          <View className="flex-row items-center gap-3.5 flex-1 pr-3">
+            <View className="h-11 w-11 rounded-full bg-[#E8EEF3] items-center justify-center">
+              <Ionicons name="person" size={21} color="#2b3d4f" />
             </View>
             <View className="flex-1">
               <Text
-                className={`text-base font-bold ${
-                  selectedClient ? "text-primary" : "text-slate-400"
+                className={`text-[16px] font-semibold ${
+                  selectedClient ? "text-black" : "text-[#8E8E93]"
                 }`}
               >
                 {selectedClient
                   ? selectedClient.fullName
-                  : "Tap to choose a client..."}
+                  : "Tap to choose a customer..."}
               </Text>
-              {selectedClient && (
-                <Text className="text-xs text-slate-500 mt-0.5">
+              {selectedClient ? (
+                <Text className="text-[12px] text-[#8E8E93] mt-0.5">
                   {selectedClient.phoneNo || "No phone"}
                   {selectedClient.gstin ? ` • ${selectedClient.gstin}` : ""}
+                </Text>
+              ) : (
+                <Text className="text-[12px] text-[#AEAEB2] mt-0.5">
+                  Select an existing party or add new
                 </Text>
               )}
             </View>
           </View>
-          <MaterialIcons name="expand-more" size={24} color="#64748b" />
-        </TouchableOpacity>
-      </View>
+          <Ionicons name="chevron-forward" size={18} color="#C7C7CC" />
+        </ScalePressable>
+      </IosGroupedSection>
 
-      <View className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+      <View
+        style={IOS_GLASS_SURFACE}
+        className="rounded-3xl p-4"
+      >
         <FormTextArea
           label="Site or Billing Address"
           placeholder="Enter full site / billing address..."

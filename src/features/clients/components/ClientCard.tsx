@@ -1,5 +1,8 @@
-import { MaterialIcons } from "@expo/vector-icons";
-import { Text, TouchableOpacity, View } from "react-native";
+import { ScalePressable } from "@/core/components/motion";
+import { IOS_GLASS_SURFACE } from "@/core/theme/colors";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
+import { Text, View } from "react-native";
 
 interface ClientCardProps {
   id: string;
@@ -16,50 +19,50 @@ export const ClientCard = ({
   gstin,
   onDelete,
 }: ClientCardProps) => {
+  const router = useRouter();
+  const initial = name.trim().charAt(0).toUpperCase() || "C";
+
   return (
-    <View className="bg-white p-5 rounded-xl border border-slate-100 shadow-md shadow-slate-200/60 mb-4 flex-row justify-between items-start">
-      {/* Left Content */}
-      <View className="flex-1 mr-4">
-        {/* GSTIN Label */}
-        {gstin ? (
-          <Text className="text-[10px] font-bold tracking-widest text-primary/60 uppercase mb-1.5">
-            GSTIN: {gstin}
-          </Text>
-        ) : (
-          <Text className="text-[10px] font-bold tracking-widest text-slate-300 uppercase mb-1.5">
-            NO GSTIN
-          </Text>
-        )}
-
-        {/* Client Name */}
-        <Text className="text-lg font-extrabold text-primary leading-tight mb-2">
-          {name}
-        </Text>
-
-        {/* Phone Row */}
-        <View className="flex-row items-center gap-2">
-          <MaterialIcons name="call" size={14} color="#9ca3af" />
-          <Text className="text-slate-500 text-sm font-semibold">
-            {phone || "No phone number"}
-          </Text>
+    <ScalePressable
+      onPress={() =>
+        router.push({ pathname: "/client/[id]", params: { id } })
+      }
+      scaleTo={0.98}
+      containerClassName="mb-3"
+      style={IOS_GLASS_SURFACE}
+      className="p-4 rounded-3xl flex-row items-center justify-between gap-3"
+    >
+      <View className="flex-row items-center gap-3 flex-1 pr-2">
+        <View className="h-11 w-11 rounded-full bg-[#E8EEF3] items-center justify-center">
+          <Text className="text-[15px] font-bold text-[#2b3d4f]">{initial}</Text>
         </View>
-      </View>
-
-      {/* Right Actions & Placeholder */}
-      <View className="items-end gap-2">
-        <View className="h-14 w-14 rounded-lg bg-slate-50 border border-slate-100 items-center justify-center overflow-hidden">
-          <MaterialIcons name="business" size={28} color="#cbd5e1" />
-        </View>
-        {onDelete && (
-          <TouchableOpacity
-            onPress={() => onDelete(id, name)}
-            hitSlop={8}
-            className="p-1.5 rounded-lg bg-red-50"
+        <View className="flex-1">
+          <Text
+            numberOfLines={1}
+            className="text-[15px] font-bold text-[#0F172A]"
           >
-            <MaterialIcons name="delete-outline" size={18} color="#ef4444" />
-          </TouchableOpacity>
-        )}
+            {name}
+          </Text>
+          <Text numberOfLines={1} className="text-[12px] text-[#5E6B7A] mt-0.5">
+            {phone || "No phone"}
+            {gstin ? ` • ${gstin}` : ""}
+          </Text>
+        </View>
       </View>
-    </View>
+
+      <View className="flex-row items-center gap-2">
+        {onDelete && (
+          <ScalePressable
+            onPress={() => onDelete(id, name)}
+            scaleTo={0.9}
+            hitSlop={8}
+            className="p-2 rounded-full bg-[#FFEBEA]"
+          >
+            <Ionicons name="trash-outline" size={17} color="#FF3B30" />
+          </ScalePressable>
+        )}
+        <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
+      </View>
+    </ScalePressable>
   );
 };
