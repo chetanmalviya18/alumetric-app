@@ -83,4 +83,22 @@ describe("fabricationCatalog", () => {
       }),
     ).toEqual([]);
   });
+
+  it("applies custom default hardware overrides in createDefaultItemSpec", () => {
+    const customized = createDefaultItemSpec({
+      bearing: "Heavy Duty Bearing",
+      lock: "Domal Lock",
+      woolPile: false,
+      screwCount: 12,
+      gasket: "Nylon",
+    });
+
+    expect(customized.hardware).toEqual({
+      bearing: "Heavy Duty Bearing",
+      lock: "Domal Lock",
+      woolPile: false,
+      screwCount: 12,
+      gasket: "Nylon",
+    });
+  });
 });

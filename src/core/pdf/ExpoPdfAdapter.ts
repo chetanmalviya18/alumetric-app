@@ -8,14 +8,13 @@ const A4_HEIGHT_PT = 842;
 
 export class ExpoPdfAdapter implements IPdfAdapter {
   async createPdfFromHtml(html: string, fileName: string): Promise<string> {
-    const { uri } = await Print.printToFileAsync({
+    const { uri, base64 } = await Print.printToFileAsync({
       html,
       width: A4_WIDTH_PT,
       height: A4_HEIGHT_PT,
-      base64: false,
+      base64: true,
     });
 
-    const sourceFile = new File(uri);
     const targetFile = new File(Paths.cache, fileName);
 
     if (!targetFile.parentDirectory.exists) {
@@ -25,8 +24,22 @@ export class ExpoPdfAdapter implements IPdfAdapter {
       targetFile.delete();
     }
 
-    sourceFile.move(targetFile);
-    return targetFile.uri;
+    // In Expo Go, expo-print writes to the host's cacheDir/Print/ outside the
+    // experience's scoped FileSystem permissions, so moving/reading `uri` throws
+    // "Missing 'READ' permission". Writing the returned base64 bytes directly
+    // into Paths.cache avoids cross-directory access.
+    if (base64) {
+      await targetFile.write(base64, { encoding: "base64" });
+      return targetFile.uri;
+    }
+
+    try {
+      const sourceFile = new File(uri);
+      sourceFile.move(targetFile);
+      return targetFile.uri;
+    } catch {
+      return uri;
+    }
   }
 
   async sharePdf(uri: string, dialogTitle: string): Promise<boolean> {

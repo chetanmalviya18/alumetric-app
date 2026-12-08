@@ -94,6 +94,18 @@ describe("validation", () => {
           advancePayment: 3000,
         }),
       ).toThrow("cannot exceed the subtotal");
+
+      // Advance payment exceeding subtotal should still succeed when covered by extra charges & GST
+      const withGstAndExtras = validateCreateInvoiceInput({
+        clientId: "client-1",
+        clientAddress: "Rani",
+        items: [validItem], // subtotal = 6000
+        extraCharges: [{ id: "e1", label: "Fitting", amount: 1000 }],
+        gstMode: "IGST",
+        gstRate: 18, // 18% of 7000 = 1260 -> total 8260
+        advancePayment: 7500,
+      });
+      expect(withGstAndExtras.advancePayment).toBe(7500);
     });
 
     it("normalizes item spec and rejects negative screw count", () => {
@@ -201,6 +213,41 @@ describe("validation", () => {
           darkMode: false,
         }),
       ).toThrow("Invoice prefix");
+    });
+
+    it("normalizes optional fabrication and quotation settings", () => {
+      const settings = validateBusinessSettingsInput({
+        businessName: "AluMetric",
+        address: "",
+        phone: "",
+        email: "",
+        gstin: "",
+        invoicePrefix: "INV-",
+        currency: "INR",
+        bankDetails: "",
+        darkMode: false,
+        dimensionUnit: "mm",
+        squareUpStepInches: 6,
+        minBillableSqft: 4,
+        defaultStockLengthFt: 16,
+        sawKerfMm: 4,
+        gstMode: "CGST_SGST",
+        gstRate: 18,
+        quotePrefix: "qt-",
+        defaultTerms: " 50% advance ",
+        appLockEnabled: true,
+        defaultRatePerSqft: 350,
+        defaultRatesByType: { Door: 450, Invalid: -50 },
+        customPresets: { colors: ["Bronze"] },
+      });
+
+      expect(settings.dimensionUnit).toBe("mm");
+      expect(settings.quotePrefix).toBe("QT-");
+      expect(settings.defaultTerms).toBe("50% advance");
+      expect(settings.appLockEnabled).toBe(true);
+      expect(settings.defaultRatePerSqft).toBe(350);
+      expect(settings.defaultRatesByType).toEqual({ Door: 450 });
+      expect(settings.customPresets).toEqual({ colors: ["Bronze"] });
     });
   });
 });

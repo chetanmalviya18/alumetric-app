@@ -3,6 +3,7 @@ import {
   calculateInvoiceTotals,
   InvoiceCalculationSummary,
 } from "./invoiceCalculator";
+import { calculateDocumentTotals } from "./quotationMath";
 import {
   BusinessSettings,
   CreateClientInput,
@@ -196,6 +197,15 @@ export const validateCreateInvoiceInput = (
         pipeDetail: (normalizedSpec.pipeDetail ?? "").trim(),
         floorLocation: (normalizedSpec.floorLocation ?? "").trim(),
         roomLocation: (normalizedSpec.roomLocation ?? "").trim(),
+        ...(normalizedSpec.typologySlug
+          ? { typologySlug: normalizedSpec.typologySlug.trim() }
+          : {}),
+        ...(normalizedSpec.glassType?.trim()
+          ? { glassType: normalizedSpec.glassType.trim() }
+          : {}),
+        ...(normalizedSpec.includeGrill !== undefined
+          ? { includeGrill: Boolean(normalizedSpec.includeGrill) }
+          : {}),
         hardware: {
           bearing: (normalizedSpec.hardware?.bearing ?? "None").trim(),
           lock: (normalizedSpec.hardware?.lock ?? "None").trim(),
@@ -220,6 +230,11 @@ export const validateCreateInvoiceInput = (
         `Item #${row} quantity`,
         "items",
       ),
+      ...(item.billableSqft !== undefined &&
+      Number.isFinite(item.billableSqft) &&
+      item.billableSqft > 0
+        ? { billableSqft: item.billableSqft }
+        : {}),
       spec: normalizedSpec,
     };
   });
@@ -242,8 +257,25 @@ export const validateCreateInvoiceInput = (
     discount,
     advancePayment,
   );
+  const hasDocAdjustments =
+    (input.extraCharges && input.extraCharges.length > 0) ||
+    (input.gstMode !== undefined && input.gstMode !== "NONE");
 
-  if (summary.grandTotal < 0) {
+  if (hasDocAdjustments) {
+    const docSummary = calculateDocumentTotals(normalizedItems, {
+      discount,
+      advancePayment,
+      extraCharges: input.extraCharges,
+      gstMode: input.gstMode,
+      gstRate: input.gstRate,
+    });
+    if (docSummary.balanceDue < 0) {
+      throw new ValidationError(
+        "Discount and advance payment cannot exceed the total payable.",
+        "discount",
+      );
+    }
+  } else if (summary.grandTotal < 0) {
     throw new ValidationError(
       "Discount and advance payment cannot exceed the subtotal.",
       "discount",
@@ -283,6 +315,18 @@ export const validateBusinessSettingsInput = (
     );
   }
 
+  let quotePrefix: string | undefined;
+  if (input.quotePrefix !== undefined) {
+    const normalizedQuotePrefix = input.quotePrefix.trim().toUpperCase();
+    if (!PREFIX_PATTERN.test(normalizedQuotePrefix)) {
+      throw new ValidationError(
+        "Quotation prefix must be 1-10 letters, numbers, '-' or '/'.",
+        "quotePrefix",
+      );
+    }
+    quotePrefix = normalizedQuotePrefix;
+  }
+
   return {
     businessName,
     address: (input.address ?? "").trim(),
@@ -293,5 +337,64 @@ export const validateBusinessSettingsInput = (
     currency: "INR",
     bankDetails: (input.bankDetails ?? "").trim(),
     darkMode: Boolean(input.darkMode),
+    ...(input.dimensionUnit !== undefined
+      ? { dimensionUnit: input.dimensionUnit }
+      : {}),
+    ...(input.squareUpStepInches !== undefined
+      ? {
+          squareUpStepInches: Math.max(
+            0,
+            Math.round(input.squareUpStepInches),
+          ),
+        }
+      : {}),
+    ...(input.minBillableSqft !== undefined
+      ? { minBillableSqft: Math.max(0, input.minBillableSqft) }
+      : {}),
+    ...(input.defaultStockLengthFt !== undefined
+      ? {
+          defaultStockLengthFt:
+            input.defaultStockLengthFt > 0 ? input.defaultStockLengthFt : 16,
+        }
+      : {}),
+    ...(input.sawKerfMm !== undefined
+      ? { sawKerfMm: Math.max(0, input.sawKerfMm) }
+      : {}),
+    ...(input.gstMode !== undefined ? { gstMode: input.gstMode } : {}),
+    ...(input.gstRate !== undefined
+      ? { gstRate: Math.max(0, input.gstRate) }
+      : {}),
+    ...(quotePrefix !== undefined ? { quotePrefix } : {}),
+    ...(input.defaultTerms !== undefined
+      ? { defaultTerms: input.defaultTerms.trim() }
+      : {}),
+    ...(input.appLockEnabled !== undefined
+      ? { appLockEnabled: Boolean(input.appLockEnabled) }
+      : {}),
+    ...(input.defaultRatePerSqft !== undefined
+      ? {
+          defaultRatePerSqft:
+            Number.isFinite(input.defaultRatePerSqft) &&
+            input.defaultRatePerSqft > 0
+              ? Math.round(input.defaultRatePerSqft * 100) / 100
+              : 0,
+        }
+      : {}),
+    ...(input.defaultRatesByType !== undefined
+      ? {
+          defaultRatesByType: Object.fromEntries(
+            Object.entries(input.defaultRatesByType)
+              .map(([key, val]) => [key.trim(), Number(val)] as const)
+              .filter(
+                ([key, val]) =>
+                  key.length > 0 && Number.isFinite(val) && val > 0,
+              )
+              .map(([key, val]) => [key, Math.round(val * 100) / 100]),
+          ),
+        }
+      : {}),
+    ...(input.customPresets !== undefined
+      ? { customPresets: input.customPresets }
+      : {}),
   };
 };

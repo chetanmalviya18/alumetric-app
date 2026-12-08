@@ -22,11 +22,19 @@ export const round2 = (value: number): number => {
 
 /**
  * Computes per-unit square footage and line-item total.
+ * Preserves explicit billableSqft (or existing totalSqft on calculated items) when present.
  */
 export const calculateItem = (
-  item: InvoiceItemInput,
+  item: InvoiceItemInput & { totalSqft?: number },
 ): CalculatedInvoiceItem => {
-  const totalSqft = round2(item.length * item.width);
+  const overrideSqft =
+    item.billableSqft !== undefined ? item.billableSqft : item.totalSqft;
+  const totalSqft =
+    overrideSqft !== undefined &&
+    Number.isFinite(overrideSqft) &&
+    overrideSqft > 0
+      ? round2(overrideSqft)
+      : round2(item.length * item.width);
   const total = round2(totalSqft * item.rate * item.quantity);
 
   return {
@@ -42,6 +50,20 @@ export const calculateItem = (
 };
 
 /**
+ * Computes total billable square footage across all line items (per-unit sq.ft × quantity).
+ */
+export const calculateTotalSqftSum = (
+  items: readonly { totalSqft: number; quantity: number }[],
+): number =>
+  round2(
+    items.reduce(
+      (sum, item) =>
+        sum + (Number(item.totalSqft) || 0) * (Number(item.quantity) || 0),
+      0,
+    ),
+  );
+
+/**
  * Computes item metrics, total fabricated sqft, subtotal, and grand total.
  */
 export const calculateInvoiceTotals = (
@@ -51,12 +73,7 @@ export const calculateInvoiceTotals = (
 ): InvoiceCalculationSummary => {
   const calculatedItems = items.map(calculateItem);
 
-  const totalSqftSum = round2(
-    calculatedItems.reduce(
-      (sum, item) => sum + item.totalSqft * item.quantity,
-      0,
-    ),
-  );
+  const totalSqftSum = calculateTotalSqftSum(calculatedItems);
   const subtotal = round2(
     calculatedItems.reduce((sum, item) => sum + item.total, 0),
   );

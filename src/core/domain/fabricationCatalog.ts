@@ -1,5 +1,9 @@
 import { formatParticularName } from "./particulars";
-import { GasketType, InvoiceItemSpecification } from "./types";
+import {
+  GasketType,
+  InvoiceItemSpecification,
+  ItemHardwareSpec,
+} from "./types";
 
 export const COLOR_OPTIONS = [
   "White",
@@ -56,19 +60,30 @@ export const ROOM_LOCATION_OPTIONS = [
 ] as const;
 
 /**
- * Returns a fresh default specification object for the multi-stage item wizard.
+ * Returns a fresh default specification object for the multi-stage item wizard,
+ * applying optional shop hardware defaults.
  */
-export const createDefaultItemSpec = (): InvoiceItemSpecification => ({
+export const createDefaultItemSpec = (
+  hardwareDefaults?: Partial<ItemHardwareSpec>,
+): InvoiceItemSpecification => ({
   itemType: "",
   category: "",
   color: "",
   pipeDetail: "",
   hardware: {
-    bearing: "Standard Bearing",
-    lock: "Star Lock",
-    woolPile: true,
-    screwCount: 0,
-    gasket: "EPDM",
+    bearing: hardwareDefaults?.bearing?.trim() || "Standard Bearing",
+    lock: hardwareDefaults?.lock?.trim() || "Star Lock",
+    woolPile:
+      hardwareDefaults?.woolPile !== undefined
+        ? Boolean(hardwareDefaults.woolPile)
+        : true,
+    screwCount:
+      hardwareDefaults?.screwCount !== undefined &&
+      Number.isFinite(hardwareDefaults.screwCount) &&
+      hardwareDefaults.screwCount >= 0
+        ? Math.floor(hardwareDefaults.screwCount)
+        : 0,
+    gasket: hardwareDefaults?.gasket ?? "EPDM",
   },
   floorLocation: "",
   roomLocation: "",
@@ -98,6 +113,12 @@ export const formatItemSpecLines = (
   }
   if (spec.pipeDetail.trim()) {
     finishParts.push(`Pipe: ${spec.pipeDetail.trim()}`);
+  }
+  if (spec.glassType?.trim()) {
+    finishParts.push(`Glass: ${spec.glassType.trim()}`);
+  }
+  if (spec.includeGrill) {
+    finishParts.push("Safety Grill");
   }
   if (finishParts.length > 0) {
     lines.push(finishParts.join(" | "));

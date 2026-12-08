@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   calculateInvoiceTotals,
   calculateItem,
+  calculateTotalSqftSum,
   round2,
 } from "../invoiceCalculator";
 
@@ -42,5 +43,28 @@ describe("invoiceCalculator", () => {
     expect(summary.discount).toBe(500);
     expect(summary.advancePayment).toBe(2000);
     expect(summary.grandTotal).toBe(17900);
+  });
+
+  it("sums totalSqft across item quantities consistently via calculateTotalSqftSum", () => {
+    expect(
+      calculateTotalSqftSum([
+        { totalSqft: 12.5, quantity: 3 },
+        { totalSqft: 8.25, quantity: 2 },
+      ]),
+    ).toBe(54);
+  });
+
+  it("preserves already-calculated totalSqft when passing InvoiceItem rows into calculateItem", () => {
+    const recalculated = calculateItem({
+      name: "Sliding window",
+      length: 48,
+      width: 36,
+      rate: 300,
+      quantity: 2,
+      totalSqft: 12,
+    });
+
+    expect(recalculated.totalSqft).toBe(12);
+    expect(recalculated.total).toBe(7200);
   });
 });
